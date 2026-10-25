@@ -1,5 +1,5 @@
-import React from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import Touchable from '@components/Touchable';
@@ -7,6 +7,7 @@ import useRequest from '@hooks/useRequest';
 import useStylesTheme from '@hooks/useStylesTheme';
 import { Wand2Icon } from '@assets/icons';
 import { fetchPromptPresets, PresetFlow } from '../api/presetsApi';
+import ConfirmSheet, { ConfirmRequest } from './ConfirmSheet';
 
 interface Props {
   flow: PresetFlow;
@@ -27,6 +28,7 @@ function PresetChips({ flow, value, onSelect, disabled, activeColor }: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
   const { data } = useRequest(fetchPromptPresets);
+  const [replaceRequest, setReplaceRequest] = useState<ConfirmRequest | null>(null);
   const presets = data?.[flow] ?? [];
 
   if (presets.length === 0) return null;
@@ -37,10 +39,12 @@ function PresetChips({ flow, value, onSelect, disabled, activeColor }: Props) {
     const current = value.trim();
     // Own text about to be lost → ask first, like zena's replace warning.
     if (current && !presets.some(p => p.body.trim() === current)) {
-      Alert.alert(t('styles.presetsLabel'), t('styles.presetReplace'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('styles.presetReplaceConfirm'), onPress: () => onSelect(body) },
-      ]);
+      setReplaceRequest({
+        title: t('styles.presetsLabel'),
+        message: t('styles.presetReplace'),
+        confirmLabel: t('styles.presetReplaceConfirm'),
+        onConfirm: () => onSelect(body),
+      });
       return;
     }
     onSelect(body);
@@ -84,6 +88,9 @@ function PresetChips({ flow, value, onSelect, disabled, activeColor }: Props) {
           );
         })}
       </ScrollView>
+      {replaceRequest && (
+        <ConfirmSheet request={replaceRequest} onClose={() => setReplaceRequest(null)} />
+      )}
     </View>
   );
 }

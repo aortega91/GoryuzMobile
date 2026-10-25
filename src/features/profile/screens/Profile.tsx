@@ -3,6 +3,7 @@ import React, {
   useEffect,
   useRef,
   useCallback,
+  useMemo,
 } from 'react';
 import {
   ActivityIndicator,
@@ -65,7 +66,16 @@ import {
   updateProfile,
 } from '../api/profileUpdateApi';
 import LegalDocumentView from '../components/LegalDocumentView';
+import PushNotificationsSection from '../components/PushNotificationsSection';
 import { PRIVACY_POLICY, TERMS_AND_CONDITIONS } from '../legal';
+import {
+  COUNTRIES,
+  CountryCode,
+  PHONE_NUMBER_REGEX,
+  countryForDial,
+  dialForCountry,
+  splitPhone,
+} from '../countries';
 
 // ─── Option types ─────────────────────────────────────────────────────────────
 
@@ -74,7 +84,7 @@ interface PickerOption {
   label: string;
 }
 
-type ActivePicker = 'gender' | 'language' | 'currency' | null;
+type ActivePicker = 'gender' | 'language' | 'currency' | 'phoneCountry' | null;
 type ActiveConfirm = 'deleteAccount' | null;
 type ProfileTab = 'account' | 'app' | 'subscription';
 type NicknameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
@@ -510,7 +520,17 @@ function Profile({ onViewPlans }: ProfileProps) {
   const [alias, setAlias] = useState(profile?.alias ?? '');
   const [nickname, setNickname] = useState(profile?.nickname ?? '');
   const [nicknameStatus, setNicknameStatus] = useState<NicknameStatus>('idle');
-  const [phone, setPhone] = useState(profile?.phone ?? '');
+  // Phone: dial code and national number are stored apart (zena). Profiles
+  // from before the code had its own column keep it inside `phone`.
+  const savedPhone = useMemo(() => {
+    const split = splitPhone(profile?.phone, profile?.country);
+    return { dial: profile?.phoneCountryCode || split.dial, number: split.number };
+  }, [profile?.phone, profile?.phoneCountryCode, profile?.country]);
+  const [phone, setPhone] = useState(savedPhone.number);
+  const [phoneCountry, setPhoneCountry] = useState<CountryCode>(
+    () => countryForDial(savedPhone.dial, profile?.country),
+  );
+  const [phoneInvalid, setPhoneInvalid] = useState(false);
   const [gender, setGender] = useState(profile?.gender ?? 'neutral');
   const [aiName, setAiName] = useState(profile?.aiName ?? 'GORYUZ');
   const [language, setLanguage] = useState(profile?.language ?? 'es');
@@ -525,7 +545,8 @@ function Profile({ onViewPlans }: ProfileProps) {
     if (!profile) return;
     setAlias(profile.alias ?? '');
     setNickname(profile.nickname ?? '');
-    setPhone(profile.phone ?? '');
+    setPhone(savedPhone.number);
+    setPhoneCountry(countryForDial(savedPhone.dial, profile.country));
     setGender(profile.gender ?? 'neutral');
     setAiName(profile.aiName ?? 'GORYUZ');
     setLanguage(profile.language ?? 'es');
@@ -561,7 +582,9 @@ function Profile({ onViewPlans }: ProfileProps) {
         skipNextAutoSaveRef.current = true;
         setAlias(fresh.alias ?? '');
         setNickname(fresh.nickname ?? '');
-        setPhone(fresh.phone ?? '');
+        const freshPhone = splitPhone(fresh.phone, fresh.country);
+        setPhone(freshPhone.number);
+        setPhoneCountry(countryForDial(fresh.phoneCountryCode || freshPhone.dial, fresh.country));
         setGender(fresh.gender ?? 'neutral');
         setAiName(fresh.aiName ?? 'GORYUZ');
         setLanguage(fresh.language ?? 'es');
@@ -580,6 +603,13 @@ function Profile({ onViewPlans }: ProfileProps) {
   const isFirstRender = useRef(true);
 
   // ─── Auto-save ──────────────────────────────────────────────────────────────
+
+  const isPhoneValid = (value: string) => !value.trim() || PHONE_NUMBER_REGEX.test(value.trim());
+
+  /** The phone fields for a save: an invalid number keeps the stored one. */
+  const phonePayload = () => (isPhoneValid(phone)
+    ? { phone: phone.trim(), phoneCountryCode: dialForCountry(phoneCountry) }
+    : { phone: savedPhone.number, phoneCountryCode: savedPhone.dial });
 
   // Refs so debounced effect always reads latest language/currency without
   // them being in its dep array (language and currency save immediately).
@@ -602,10 +632,17 @@ function Profile({ onViewPlans }: ProfileProps) {
     // post-load field sync doesn't fire a redundant POST.
     const hasChanges = !profile
       || alias.trim() !== (profile.alias ?? '').trim()
-      || phone !== (profile.phone ?? '')
+      || phone.trim() !== savedPhone.number
+      || dialForCountry(phoneCountry) !== savedPhone.dial
       || gender !== (profile.gender ?? 'neutral')
       || aiName !== (profile.aiName ?? 'GORYUZ');
     if (!hasChanges) return;
+    // An invalid number is flagged and not saved; the rest waits for it.
+    if (!isPhoneValid(phone)) {
+      setPhoneInvalid(true);
+      return;
+    }
+    setPhoneInvalid(false);
 
     const timer = setTimeout(async () => {
       if (isSaving) return;
@@ -618,7 +655,7 @@ function Profile({ onViewPlans }: ProfileProps) {
         const updated = await updateProfile({
           // Saved trimmed: " " must not count as an alias (zena).
           alias: alias.trim(),
-          phone,
+          ...phonePayload(),
           gender: (gender as 'male' | 'female' | 'neutral') || undefined,
           aiName,
           language: languageRef.current,
@@ -636,7 +673,7 @@ function Profile({ onViewPlans }: ProfileProps) {
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alias, phone, gender, aiName]);
+  }, [alias, phone, phoneCountry, gender, aiName]);
 
   // ─── Nickname (@handle) availability — mirror of zena ProfileView ──────────
 
@@ -701,7 +738,7 @@ function Profile({ onViewPlans }: ProfileProps) {
     try {
       const updated = await updateProfile({
         alias: alias.trim(),
-        phone,
+        ...phonePayload(),
         gender: (gender as 'male' | 'female' | 'neutral') || undefined,
         aiName,
         language: newLanguage,
@@ -719,7 +756,7 @@ function Profile({ onViewPlans }: ProfileProps) {
       setIsSaving(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alias, phone, gender, aiName, dispatch, t]);
+  }, [alias, phone, phoneCountry, gender, aiName, dispatch, t]);
 
   // ─── Option lists ────────────────────────────────────────────────────────────
 
@@ -743,6 +780,12 @@ function Profile({ onViewPlans }: ProfileProps) {
     { value: 'COP', label: t('profile.currencyCOP') },
     { value: 'CLP', label: t('profile.currencyCLP') },
   ];
+
+  // Same countries as the currencies above (zena `COUNTRIES`).
+  const phoneCountryOptions: PickerOption[] = COUNTRIES.map(country => ({
+    value: country.code,
+    label: `${t(`profile.country${country.code}`)} (${country.dial})`,
+  }));
 
   const getLabelForValue = (
     options: PickerOption[],
@@ -1041,23 +1084,50 @@ function Profile({ onViewPlans }: ProfileProps) {
                 <Text style={[fieldStyles.label, { color: pt.fieldLabel }]}>
                   {t('profile.phone')}
                 </Text>
-                <TextInput
-                  style={[
-                    styles.textInputStandalone,
-                    {
-                      color: pt.inputText,
-                      backgroundColor: pt.inputBackground,
-                      borderColor: pt.inputBorder,
-                    },
-                    isSaving && styles.disabled,
-                  ]}
-                  value={phone}
-                  onChangeText={setPhone}
-                  editable={!isSaving}
-                  placeholder="+1 555 000 0000"
-                  placeholderTextColor={pt.iconSecondary}
-                  keyboardType="phone-pad"
-                />
+                <View style={styles.phoneRow}>
+                  <Touchable
+                    onPress={() => setActivePicker('phoneCountry')}
+                    disabled={isSaving}
+                    borderRadius={10}
+                    accessibilityLabel={t('profile.countryCode')}
+                    style={[
+                      fieldStyles.pickerRow,
+                      styles.phoneCode,
+                      { backgroundColor: pt.inputBackground, borderColor: pt.inputBorder },
+                      isSaving && styles.disabled,
+                    ]}
+                  >
+                    <Text style={[fieldStyles.pickerValue, { color: pt.textPrimary }]}>
+                      {`${phoneCountry} ${dialForCountry(phoneCountry)}`}
+                    </Text>
+                    <ChevronDownIcon size={16} color={pt.iconSecondary} />
+                  </Touchable>
+                  <TextInput
+                    style={[
+                      styles.textInputStandalone,
+                      styles.phoneNumber,
+                      {
+                        color: pt.inputText,
+                        backgroundColor: pt.inputBackground,
+                        borderColor: phoneInvalid ? pt.danger : pt.inputBorder,
+                      },
+                      isSaving && styles.disabled,
+                    ]}
+                    value={phone}
+                    onChangeText={value => {
+                      setPhone(value);
+                      if (phoneInvalid && isPhoneValid(value)) setPhoneInvalid(false);
+                    }}
+                    editable={!isSaving}
+                    placeholder={t('profile.phonePlaceholder')}
+                    placeholderTextColor={pt.iconSecondary}
+                    keyboardType="phone-pad"
+                    accessibilityLabel={t('profile.phoneNumber')}
+                  />
+                </View>
+                {phoneInvalid && (
+                  <Text style={[fieldStyles.hint, { color: pt.danger }]}>{t('profile.phoneInvalid')}</Text>
+                )}
               </View>
 
               <PickerRow
@@ -1197,6 +1267,13 @@ function Profile({ onViewPlans }: ProfileProps) {
                 colors={pt}
               />
             </SectionCard>
+
+            {/* ── Notificaciones push (zena: between preferences and theme) ── */}
+            {profile && (
+              <SectionCard title={t('profile.pushTitle')} colors={pt}>
+                <PushNotificationsSection profile={profile} />
+              </SectionCard>
+            )}
 
             {/* ── Tema ── */}
             <SectionCard title={t('profile.appTheme')} colors={pt}>
@@ -1393,6 +1470,15 @@ function Profile({ onViewPlans }: ProfileProps) {
         colors={pt}
       />
       <PickerModal
+        visible={activePicker === 'phoneCountry'}
+        title={t('profile.countryCode')}
+        options={phoneCountryOptions}
+        selected={phoneCountry}
+        onSelect={value => setPhoneCountry(value as CountryCode)}
+        onClose={() => setActivePicker(null)}
+        colors={pt}
+      />
+      <PickerModal
         visible={activePicker === 'currency'}
         title={t('profile.selectCurrency')}
         options={currencyOptions}
@@ -1541,6 +1627,18 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     padding: 0,
+  },
+  phoneRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  phoneCode: {
+    width: 104,
+    gap: 4,
+  },
+  phoneNumber: {
+    flex: 1,
+    minWidth: 0,
   },
   textInputStandalone: {
     borderWidth: 1,

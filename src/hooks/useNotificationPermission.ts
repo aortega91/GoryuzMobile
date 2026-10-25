@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
 import messaging from '@react-native-firebase/messaging';
+import notifee, { AuthorizationStatus } from '@notifee/react-native';
 
 import { logError } from '@utilities/crashlytics';
 
@@ -34,6 +35,29 @@ export async function requestNotificationPermission(): Promise<boolean> {
   } catch (err: unknown) {
     logError(err instanceof Error ? err : new Error(String(err)), 'requestNotificationPermission');
     return false;
+  }
+}
+
+export type NotificationPermissionStatus = 'granted' | 'denied' | 'undetermined';
+
+/**
+ * Current OS permission, without prompting. notifee reads the app's
+ * notification setting on both platforms (Android < 13 included, where the
+ * user can still switch them off in system settings).
+ */
+export async function checkNotificationPermission(): Promise<NotificationPermissionStatus> {
+  try {
+    const { authorizationStatus } = await notifee.getNotificationSettings();
+    if (
+      authorizationStatus === AuthorizationStatus.AUTHORIZED
+      || authorizationStatus === AuthorizationStatus.PROVISIONAL
+    ) {
+      return 'granted';
+    }
+    return authorizationStatus === AuthorizationStatus.DENIED ? 'denied' : 'undetermined';
+  } catch (err: unknown) {
+    logError(err instanceof Error ? err : new Error(String(err)), 'checkNotificationPermission');
+    return 'undetermined';
   }
 }
 

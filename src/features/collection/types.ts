@@ -23,11 +23,4 @@ export interface ClothingItem {
   originalDescription?: string;
 }
 
-// Items identified by AI before the user confirms and saves them
-export interface ScannedItem {
-  name: string;
-  category: ClothingCategory;
-  imageData: string; // processed image (bg removed) as base64 data URL
-}
-
 export type SecondLifeMode = 'sell' | 'gift' | 'exchange';

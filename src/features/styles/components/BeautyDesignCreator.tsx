@@ -29,6 +29,11 @@ import {
   SmileIcon,
   CheckIcon,
   UserIcon,
+  EyeStyleIcon,
+  FaceShapeIcon,
+  HairModeIcon,
+  HairTextureIcon,
+  NailShapeIcon,
 } from '@assets/icons';
 import { UserProfile } from '@features/home/api/profileApi';
 import { loadProfile } from '@features/home/profileSlice';
@@ -76,6 +81,31 @@ const PLACEHOLDER_KEYS: Record<BeautyKind, string> = {
   hair: 'styles.haircutPromptPlaceholder',
   makeup: 'styles.makeupDetailsPlaceholder',
   nails: 'styles.nailsDetailsPlaceholder',
+};
+
+/**
+ * Silhouettes for the questions decided by looking (zena `beauty/BeautyIcons`):
+ * the rest — thickness, density, skin, length — stay text-only, as in zena.
+ */
+const QUESTION_ICONS: Partial<Record<BeautyQuestion, (id: string, color: string) => React.ReactNode>> = {
+  faceShape: (id, color) => <FaceShapeIcon shape={id} color={color} />,
+  eyeStyle: (id, color) => <EyeStyleIcon eyeStyle={id} color={color} />,
+  hairMode: (id, color) => <HairModeIcon mode={id} color={color} />,
+  hairTexture: (id, color) => <HairTextureIcon texture={id} color={color} />,
+};
+
+/** Tiles per row for each question — zena's `columns`. */
+const QUESTION_COLUMNS: Record<BeautyQuestion, number> = {
+  hairMode: 3,
+  faceShape: 5,
+  hairTexture: 4,
+  hairThickness: 3,
+  beardDensity: 3,
+  skinType: 4,
+  lipThickness: 3,
+  eyeStyle: 4,
+  nailThickness: 3,
+  nailLength: 4,
 };
 
 const NAME_KEYS: Record<BeautyKind, string> = {
@@ -133,7 +163,14 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
     setAnswers(prev => ({ ...prev, [question]: value }));
 
   const optionsFor = (question: BeautyQuestion) =>
-    BEAUTY_OPTIONS[question].map(id => ({ id, label: t(`styles.beautyOpt.${question}.${id}`) }));
+    BEAUTY_OPTIONS[question].map(id => {
+      const render = QUESTION_ICONS[question];
+      return {
+        id,
+        label: t(`styles.beautyOpt.${question}.${id}`),
+        renderIcon: render ? (color: string) => render(id, color) : undefined,
+      };
+    });
 
   const question = (q: BeautyQuestion, step: number, optional = true) => (
     <BeautyChoice
@@ -142,6 +179,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
       tone={tone}
       optional={optional}
       disabled={busy}
+      columns={QUESTION_COLUMNS[q]}
       title={t(`styles.beautyQ.${q}`)}
       hint={t(`styles.beautyQ.${q}Hint`)}
       options={optionsFor(q)}
@@ -266,6 +304,8 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
     onSelect: (v: string) => void,
     labelKey: (v: string) => string,
     icon?: (v: string, color: string) => React.ReactNode,
+    /** Icon above the label (nail shapes) instead of beside it (hands / feet). */
+    stacked = false,
   ) => (
     <View style={styles.segmentRow}>
       {values.map(v => {
@@ -279,6 +319,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
             borderRadius={14}
             style={[
               styles.segment,
+              stacked && styles.segmentStacked,
               active
                 ? { backgroundColor: tone, borderColor: tone }
                 : { backgroundColor: s.choiceBackground, borderColor: s.choiceBorder },
@@ -286,7 +327,9 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
             ]}
           >
             {icon?.(v, color)}
-            <Text style={[styles.segmentText, { color }]}>{t(labelKey(v))}</Text>
+            <Text style={[styles.segmentText, stacked && styles.segmentTextStacked, { color }]}>
+              {t(labelKey(v))}
+            </Text>
           </Touchable>
         );
       })}
@@ -358,7 +401,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
                               onPress={() => setOutfitId(active ? null : o.id)}
                               borderRadius={14}
                               style={[
-                                styles.segment,
+                                styles.outfitChip,
                                 active
                                   ? { backgroundColor: tone, borderColor: tone }
                                   : { backgroundColor: s.choiceBackground, borderColor: s.choiceBorder },
@@ -368,7 +411,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
                               {active && <CheckIcon size={13} color={s.toneOnColor} />}
                               <Text
                                 numberOfLines={1}
-                                style={[styles.segmentText, { color: active ? s.toneOnColor : s.choiceText }]}
+                                style={[styles.outfitChipText, { color: active ? s.toneOnColor : s.choiceText }]}
                               >
                                 {o.name}
                               </Text>
@@ -390,12 +433,19 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
                   <View style={styles.block}>
                     <Text style={[styles.label, { color: s.creatorInputLabel }]}>{t('styles.nailsFor')}</Text>
                     {renderSegment(NAIL_TARGETS, target, setTarget, v => `styles.nailsTarget.${v}`, (v, c) =>
-                      v === 'hands' ? <HandIcon size={16} color={c} /> : <FootprintsIcon size={16} color={c} />,
+                      v === 'hands' ? <HandIcon size={22} color={c} /> : <FootprintsIcon size={22} color={c} />,
                     )}
                   </View>
                   <View style={styles.block}>
                     <Text style={[styles.label, { color: s.creatorInputLabel }]}>{t('styles.nailsShape')}</Text>
-                    {renderSegment(NAIL_SHAPES, shape, setShape, v => `styles.nailsShapes.${v}`)}
+                    {renderSegment(
+                      NAIL_SHAPES,
+                      shape,
+                      setShape,
+                      v => `styles.nailsShapes.${v}`,
+                      (v, c) => <NailShapeIcon shape={v} color={c} />,
+                      true,
+                    )}
                   </View>
                   {question('nailThickness', step++)}
                   {question('nailLength', step++)}
@@ -537,7 +587,22 @@ const styles = StyleSheet.create({
   block: { gap: 8 },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   segmentRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // Equal-width tiles, like zena's nail target / shape grids.
   segment: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 2,
+  },
+  segmentStacked: { flexDirection: 'column', gap: 6, paddingHorizontal: 4 },
+  segmentText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  segmentTextStacked: { fontSize: 11, textAlign: 'center' },
+  outfitChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -547,7 +612,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     maxWidth: 200,
   },
-  segmentText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  outfitChipText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
   textarea: { height: 120, borderRadius: 16, borderWidth: 1, padding: 14, fontSize: 14, lineHeight: 20 },
 

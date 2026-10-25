@@ -5,23 +5,37 @@ import Touchable from '@components/Touchable';
 import useStylesTheme from '@hooks/useStylesTheme';
 import { ChevronDownIcon, PaletteIcon } from '@assets/icons';
 
+type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
+
 interface Props {
   title: string;
   description: string;
   /** zena shows the saved season here (`profile.colorSeason`). */
   badge?: string | null;
+  /** Free-form badge (the drapes' saved colour dots). */
+  badgeNode?: React.ReactNode;
+  Icon?: IconComponent;
+  iconColor?: string;
+  /** The palette opens by default; the drapes and garment tools start closed. */
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }
 
-/** zena's CollapsibleSection wrapping the palette tool, open by default. */
-function ColorimetrySection({ title, description, badge, children }: Props) {
+/**
+ * zena's CollapsibleSection for the three colour tools — independent and each
+ * collapsible, so the whole index is visible at a glance and only the tool in
+ * use is opened.
+ */
+function ColorimetrySection({
+  title, description, badge, badgeNode, Icon = PaletteIcon, iconColor, defaultOpen = true, children,
+}: Props) {
   const c = useStylesTheme().colorimetry;
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
     <View style={[styles.card, { backgroundColor: c.cardBackground, borderColor: c.cardBorder }]}>
       <Touchable onPress={() => setOpen(o => !o)} borderRadius={16} style={styles.head}>
-        <PaletteIcon size={18} color={c.welcomeIconColor} />
+        <Icon size={18} color={iconColor ?? c.welcomeIconColor} />
         <View style={styles.headText}>
           <Text style={[styles.title, { color: c.cardTitle }]} numberOfLines={1}>
             {title}
@@ -35,6 +49,7 @@ function ColorimetrySection({ title, description, badge, children }: Props) {
             <Text style={[styles.badgeText, { color: c.badgeText }]}>{badge}</Text>
           </View>
         ) : null}
+        {badgeNode}
         <View style={open ? styles.chevronOpen : undefined}>
           <ChevronDownIcon size={18} color={c.cardChevron} />
         </View>

@@ -11,7 +11,7 @@ import {
   EyeIcon,
   FileTextIcon,
   LockIcon,
-  PersonStandingIcon,
+  FramePersonIcon,
   ShirtIcon,
   StarIcon,
   TagIcon,
@@ -209,7 +209,7 @@ function OutfitCard({
             {isDressing ? (
               <ActivityIndicator size="small" color={s.toneTechSheet} />
             ) : (
-              <PersonStandingIcon size={15} color={s.toneTechSheet} />
+              <FramePersonIcon size={15} color={s.toneTechSheet} />
             )}
           </Touchable>
           <Touchable onPress={onDelete} borderRadius={8} accessibilityLabel={t('styles.actionDelete')} style={styles.action}>

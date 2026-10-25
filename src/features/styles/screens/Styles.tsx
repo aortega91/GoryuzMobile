@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -28,6 +27,7 @@ import {
   ChevronDownIcon,
   CloseIcon,
   HandIcon,
+  ImageIcon,
   LayersIcon,
   LayoutGridIcon,
   LightbulbIcon,
@@ -40,7 +40,7 @@ import {
   StarIcon,
   TagIcon,
   ApparelIcon,
-  CommentIcon,
+  SparklesIcon,
   FramePersonIcon,
 } from '@assets/icons';
 import { updateProfile, UpdateProfilePayload } from '@features/profile/api/profileUpdateApi';
@@ -70,6 +70,7 @@ import {
 import { BeautyKind, Outfit, OutfitKind, TechSheet } from '../types';
 import OutfitCard from '../components/OutfitCard';
 import OutfitDetailSheet from '../components/OutfitDetailSheet';
+import ConfirmSheet, { ConfirmRequest } from '../components/ConfirmSheet';
 import TagSheet from '../components/TagSheet';
 import TechSheetSheet from '../components/TechSheetSheet';
 import ScheduleOutfitSheet from '../components/ScheduleOutfitSheet';
@@ -81,6 +82,9 @@ import AvatarSection from '../components/AvatarSection';
 import PresetChips from '../components/PresetChips';
 import ColorimetrySection from '../components/colorimetry/ColorimetrySection';
 import ColorimetryWizard from '../components/colorimetry/ColorimetryWizard';
+import LiveColorScanner, { ScanMode } from '../components/colorimetry/LiveColorScanner';
+import { DrapeBadge, DrapePanel, GarmentPanel } from '../components/colorimetry/ColorTestPanels';
+import { SavedDrapeColor } from '../api/colorimetryApi';
 import { seasonLabel } from '../colorimetry/labels';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -131,6 +135,8 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
 
   const [activeTab, setActiveTab] = useState<Tab>(initialTab);
   const [activeSheet, setActiveSheet] = useState<Sheet>(null);
+  // Delete / apply-to-avatar confirmations, as a bottom sheet like the module's other dialogs.
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [selectedOutfit, setSelectedOutfit] = useState<Outfit | null>(null);
   const [sheetLoading, setSheetLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -273,16 +279,19 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
 
   const requestDelete = useCallback(
     (outfit: Outfit) => {
-      Alert.alert(t('styles.confirmDeleteTitle'), t('styles.confirmDeleteMessage'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('styles.actionDelete'), style: 'destructive', onPress: () => dispatch(removeOutfit(outfit.id)) },
-      ]);
+      setConfirm({
+        title: t('styles.confirmDeleteTitle'),
+        message: t('styles.confirmDeleteMessage'),
+        confirmLabel: t('styles.actionDelete'),
+        tone: 'danger',
+        onConfirm: () => dispatch(removeOutfit(outfit.id)),
+      });
     },
     [dispatch, t],
   );
 
   const showMissingItems = useCallback(() => {
-    Alert.alert(t('styles.missingItemTitle'), t('styles.missingItemMessage'));
+    setConfirm({ title: t('styles.missingItemTitle'), message: t('styles.missingItemMessage') });
   }, [t]);
 
   /** Generates a saved design's tech sheet — its image lives in R2 by now. */
@@ -356,32 +365,33 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
   const requestTryOn = useCallback(
     (outfit: Outfit) => {
       if (!profile?.bodyImage && !profile?.avatarImage) {
-        Alert.alert(t('styles.avatarMissingTitle'), t('styles.avatarMissingMessage'), [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('styles.avatarCreate'), onPress: () => setActiveTab('body') },
-        ]);
+        setConfirm({
+          title: t('styles.avatarMissingTitle'),
+          message: t('styles.avatarMissingMessage'),
+          confirmLabel: t('styles.avatarCreate'),
+          onConfirm: () => setActiveTab('body'),
+        });
         return;
       }
       if (outfit.kind === 'outfit' && outfit.items.length === 0) return;
       if (outfit.kind === 'mix') {
-        Alert.alert(t('styles.tryOnAvatarAction'), t('styles.tryOnMixUnsupported'));
+        setConfirm({ title: t('styles.tryOnAvatarAction'), message: t('styles.tryOnMixUnsupported') });
         return;
       }
       if (outfit.kind !== 'outfit' && !outfit.designPrompt) {
-        Alert.alert(t('styles.tryOnAvatarAction'), t('styles.tryOnNoPrompt'));
+        setConfirm({ title: t('styles.tryOnAvatarAction'), message: t('styles.tryOnNoPrompt') });
         return;
       }
-      Alert.alert(
-        t('styles.tryOnConfirmTitle'),
-        `${outfit.kind === 'outfit' ? t('styles.tryOnConfirmOutfit') : t('styles.tryOnConfirmDesign')}\n\n${t(
+      setConfirm({
+        title: t('styles.tryOnConfirmTitle'),
+        message: `${outfit.kind === 'outfit' ? t('styles.tryOnConfirmOutfit') : t('styles.tryOnConfirmDesign')} ${t(
           'styles.tryOnCost',
           { count: TRY_ON_GEM_COST },
         )}`,
-        [
-          { text: t('common.cancel'), style: 'cancel' },
-          { text: t('styles.tryOnAvatarAction'), onPress: () => handleTryOn(outfit) },
-        ],
-      );
+        confirmLabel: t('styles.tryOnAvatarAction'),
+        gemCost: TRY_ON_GEM_COST,
+        onConfirm: () => handleTryOn(outfit),
+      });
     },
     [handleTryOn, profile?.avatarImage, profile?.bodyImage, t],
   );
@@ -409,10 +419,17 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
     setKindFilter('all');
   };
 
-  const handleOutfitSave = async (name: string, itemIds: string[], source: 'manual' | 'ai') => {
+  const handleOutfitSave = async (
+    name: string,
+    itemIds: string[],
+    source: 'manual' | 'ai',
+    imageData?: string,
+  ) => {
     setCreatorSaving(true);
     try {
-      await dispatch(addOutfit({ name, itemIds, source })).unwrap();
+      await dispatch(addOutfit({
+        name, itemIds, source, imageData,
+      })).unwrap();
       setCreator(null);
       handleCreatorSaved();
     } catch {
@@ -738,6 +755,23 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
       />)
   );
 
+  // ─── Live colour tests (drapes / garment match) ──────────────────────────────
+
+  const [scanMode, setScanMode] = useState<ScanMode | null>(null);
+  const savedDrapes = useMemo(() => profile?.savedDrapeColors ?? [], [profile?.savedDrapeColors]);
+  const isPaid = profile?.plan === 'standard' || profile?.plan === 'vip';
+
+  /** zena caps the list at 20: past that the save is silently skipped. */
+  const MAX_SAVED_DRAPES = 20;
+  const handleSaveDrape = useCallback((color: SavedDrapeColor) => {
+    if (savedDrapes.length >= MAX_SAVED_DRAPES) return;
+    saveProfile({ savedDrapeColors: [...savedDrapes, color] });
+  }, [saveProfile, savedDrapes]);
+
+  const handleDeleteDrape = useCallback((id: string) => {
+    saveProfile({ savedDrapeColors: savedDrapes.filter(color => color.id !== id) });
+  }, [saveProfile, savedDrapes]);
+
   const renderColorimetryTab = () => {
     const savedSeason = (profile as { colorimetryProfile?: { season?: string } | null } | null)?.colorimetryProfile
       ?.season;
@@ -762,6 +796,50 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
             onUpgrade={setUpgradePlan}
           />
         </ColorimetrySection>
+
+        {/* Always visible, test or not: hiding them until there was a season
+            meant nobody learned they existed — and neither truly needs it
+            (zena). */}
+        <View style={styles.colorTools}>
+          <ColorimetrySection
+            title={t('styles.drape.sectionTitle')}
+            description={t('styles.drape.sectionHint')}
+            Icon={ImageIcon}
+            iconColor={s.drapeAccent}
+            defaultOpen={false}
+            badgeNode={<DrapeBadge colors={savedDrapes} />}
+          >
+            <DrapePanel
+              colors={savedDrapes}
+              locked={!isPaid}
+              onOpen={() => (isPaid ? setScanMode('drape') : setUpgradePlan('standard'))}
+              onDelete={handleDeleteDrape}
+            />
+          </ColorimetrySection>
+
+          <ColorimetrySection
+            title={t('styles.drape.garmentSectionTitle')}
+            description={t('styles.drape.garmentSectionHint')}
+            Icon={ShirtIcon}
+            iconColor={s.garmentAccent}
+            defaultOpen={false}
+          >
+            <GarmentPanel
+              locked={!isVip}
+              onOpen={() => (isVip ? setScanMode('garment') : setUpgradePlan('vip'))}
+            />
+          </ColorimetrySection>
+        </View>
+
+        {scanMode && (
+          <LiveColorScanner
+            mode={scanMode}
+            profile={profile}
+            onClose={() => setScanMode(null)}
+            onSaveDrape={handleSaveDrape}
+            onUpgrade={setUpgradePlan}
+          />
+        )}
       </>)
     );
   };
@@ -818,7 +896,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
   // zena's `label` / `shortLabel`.
   const TABS: { key: Tab; label: string; fullLabel: string; hintKey: string; Icon: IconCmp }[] = [
     { key: 'looks', label: t('styles.tabLooks'), fullLabel: t('styles.tabLooks'), hintKey: 'styles.hintLooks', Icon: ApparelIcon },
-    { key: 'prompt', label: t('styles.tabPrompt'), fullLabel: t('styles.tabPromptFull'), hintKey: 'styles.hintPrompt', Icon: CommentIcon },
+    { key: 'prompt', label: t('styles.tabPrompt'), fullLabel: t('styles.tabPromptFull'), hintKey: 'styles.hintPrompt', Icon: SparklesIcon },
     { key: 'body', label: t('styles.tabBody'), fullLabel: t('styles.tabBodyFull'), hintKey: 'styles.hintBody', Icon: FramePersonIcon },
     { key: 'colorimetry', label: t('styles.tabColorimetry'), fullLabel: t('styles.tabColorimetryFull'), hintKey: 'styles.hintColorimetry', Icon: PaletteIcon },
     { key: 'tags', label: t('styles.tabTags'), fullLabel: t('styles.tabTags'), hintKey: 'styles.hintTags', Icon: TagIcon },
@@ -1035,6 +1113,8 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
       />
 
       {/* Sheets */}
+      {confirm && <ConfirmSheet request={confirm} onClose={() => setConfirm(null)} />}
+
       {activeSheet === 'detail' && selectedOutfit && (
         <OutfitDetailSheet
           outfit={selectedOutfit}
@@ -1107,14 +1187,20 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           }}
         />
       )}
-      <ManualOutfitCreator
-        visible={creator === 'manual'}
-        closetItems={closetItems}
-        closetLoading={closetStatus === 'loading'}
-        saving={creatorSaving}
-        onClose={() => setCreator(null)}
-        onSave={(name, itemIds) => handleOutfitSave(name, itemIds, 'manual')}
-      />
+      {creator === 'manual' && (
+        <ManualOutfitCreator
+          closetItems={closetItems}
+          closetLoading={closetStatus === 'loading'}
+          saving={creatorSaving}
+          profile={profile}
+          onClose={() => setCreator(null)}
+          onSave={(name, itemIds, imageData) => handleOutfitSave(name, itemIds, 'manual', imageData)}
+          onGoToAvatar={() => {
+            setCreator(null);
+            setActiveTab('body');
+          }}
+        />
+      )}
       <UpgradeModal
         visible={upgradePlan !== null}
         requiredPlan={upgradePlan ?? 'vip'}
@@ -1128,6 +1214,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  colorTools: { gap: 12, marginTop: 12 },
   root: { flex: 1 },
 
   header: {

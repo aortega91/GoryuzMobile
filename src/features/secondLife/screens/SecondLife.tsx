@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
@@ -20,7 +19,6 @@ import SubmodulesCoachMark from '@components/SubmodulesCoachMark';
 import useSecondLifeTheme from '@hooks/useSecondLifeTheme';
 import { AppDispatch, RootState } from '@utilities/store';
 import { loadProfile } from '@features/home/profileSlice';
-import { removeItemLocally } from '@features/collection/collectionSlice';
 import { logError } from '@utilities/crashlytics';
 import toast from '@utilities/toast';
 import {
@@ -41,11 +39,13 @@ import {
 } from '@assets/icons';
 
 import { updateProfile } from '@features/profile/api/profileUpdateApi';
-import { removeCollectionItem } from '@features/collection/api/collectionApi';
+import { FilterButton, FilterSheet } from '../components/StatusFilter';
+import ItemDetailSheet from '../components/ItemDetailSheet';
 import {
   fetchMySecondLifeItems,
   addToSecondLife,
   returnToCloset,
+  finalizeSecondLifeItem,
   fetchMarketplace,
   toggleMarketplaceFavorite,
 } from '../api/secondLifeApi';
@@ -104,8 +104,6 @@ function SecondLife() {
   const [myRefreshing, setMyRefreshing] = useState(false);
   const [vitrinaFilter, setVitrinaFilter] = useState<VitrinaFilter>('all');
   const [selectedItem, setSelectedItem] = useState<SecondLifeItem | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [editPrice, setEditPrice] = useState('');
 
   // ─── Marketplace state ─────────────────────────────────────────────────────
 
@@ -114,6 +112,8 @@ function SecondLife() {
   const [mktRefreshing, setMktRefreshing] = useState(false);
   const [mktSubTab, setMktSubTab] = useState<MarketplaceSubTab>('explore');
   const [mktFilter, setMktFilter] = useState<MarketplaceFilter>('all');
+  /** Which list's status filter sheet is open (one "Filtrar" button per list). */
+  const [filterSheet, setFilterSheet] = useState<'vitrina' | 'market' | null>(null);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [selectedMarketItem, setSelectedMarketItem] = useState<MarketplaceItem | null>(null);
 
@@ -180,24 +180,75 @@ function SecondLife() {
 
   const openItemModal = useCallback((item: SecondLifeItem) => {
     setSelectedItem(item);
-    setEditPrice(item.price ?? '');
   }, []);
 
-  const handleSavePrice = useCallback(async (item: SecondLifeItem, price: string) => {
-    const trimmed = price.trim();
-    if (trimmed === (item.price ?? '')) { return; }
+  /** Replaces an item in the showcase list and in the open detail sheet. */
+  const replaceItem = useCallback((updated: SecondLifeItem) => {
+    setMyItems(prev => prev.map(i => (i.id === updated.id ? updated : i)));
+    setSelectedItem(prev => (prev?.id === updated.id ? updated : prev));
+  }, []);
+
+  const logEntry = (description: string) => ({ timestamp: new Date().toISOString(), description });
+
+  /**
+   * Partial change (type, price or comment) on an item already in the
+   * showcase — zena's `patchSecondLifeItem`: the POST upserts by itemId, so it
+   * always carries the full listing. Optimistic, rolled back on failure.
+   */
+  const patchItem = useCallback(async (
+    item: SecondLifeItem,
+    changes: Partial<Pick<SecondLifeItem, 'status' | 'price' | 'conditionDescription'>>,
+    description: string,
+  ) => {
+    const updated: SecondLifeItem = {
+      ...item,
+      ...changes,
+      activityLog: [...item.activityLog, logEntry(description)],
+    };
+    replaceItem(updated);
     try {
-      await addToSecondLife({ itemId: item.id, status: 'sale', price: trimmed });
-      setMyItems(prev => prev.map(i => (i.id === item.id ? { ...i, price: trimmed } : i)));
-      setSelectedItem(prev => (prev?.id === item.id ? { ...prev, price: trimmed } : prev));
+      await addToSecondLife({
+        itemId: item.id,
+        status: updated.status as 'sale' | 'gift' | 'trade',
+        price: updated.price,
+        // '' clears it server-side; undefined would keep the old comment.
+        conditionDescription: updated.conditionDescription ?? '',
+      });
     } catch (err) {
-      logError(err, 'secondLife/savePrice');
+      replaceItem(item);
+      logError(err, 'secondLife/patchItem');
       toast.error(t('secondLife.toastError'));
     }
-  }, [t]);
+  }, [replaceItem, t]);
+
+  const handleUpdateStatus = useCallback((item: SecondLifeItem, status: 'sale' | 'gift' | 'trade') => {
+    const labels = {
+      sale: t('secondLife.statusSale'), gift: t('secondLife.statusGift'), trade: t('secondLife.statusTrade'),
+    };
+    // Off sale the price no longer applies (the backend clears it).
+    patchItem(
+      item,
+      { status, price: status === 'sale' ? item.price : undefined },
+      t('secondLife.logStatusChanged', { status: labels[status] }),
+    );
+  }, [patchItem, t]);
+
+  const handleSavePrice = useCallback((item: SecondLifeItem, price: string) => {
+    if (price === (item.price ?? '')) { return; }
+    patchItem(item, { price }, t('secondLife.logPriceUpdated', { price: `$${price}` }));
+  }, [patchItem, t]);
+
+  const handleSaveComment = useCallback((item: SecondLifeItem, comment: string) => {
+    const trimmed = comment.trim();
+    if (trimmed === (item.conditionDescription ?? '')) { return; }
+    patchItem(
+      item,
+      { conditionDescription: trimmed || null },
+      trimmed ? t('secondLife.logCommentUpdated') : t('secondLife.logCommentRemoved'),
+    );
+  }, [patchItem, t]);
 
   const handleReturnToCloset = useCallback(async (item: SecondLifeItem) => {
-    setActionLoading(true);
     try {
       await returnToCloset(item.id);
       setMyItems(prev => prev.filter(i => i.id !== item.id));
@@ -206,37 +257,38 @@ function SecondLife() {
     } catch (err) {
       logError(err, 'secondLife/returnToCloset');
       toast.error(t('secondLife.toastError'));
-    } finally {
-      setActionLoading(false);
     }
   }, [t]);
 
+  /**
+   * Marks the listing done — zena's `finalizeSecondLifeItem`: the item stays in
+   * the showcase as sold / gifted / traded (the "Completados" filter) and the
+   * impact counter goes up.
+   */
   const handleFinalize = useCallback(async (item: SecondLifeItem) => {
-    const statKey: Record<string, 'sold' | 'gifted' | 'traded'> = {
-      sale: 'sold',
-      gift: 'gifted',
-      trade: 'traded',
+    const done: Record<string, 'sold' | 'gifted' | 'traded'> = { sale: 'sold', gift: 'gifted', trade: 'traded' };
+    const status = done[item.status];
+    if (!status) { return; }
+    const labels = {
+      sold: t('secondLife.statusSold'), gifted: t('secondLife.statusGifted'), traded: t('secondLife.statusTraded'),
     };
-    const field = statKey[item.status];
-    setActionLoading(true);
+    replaceItem({
+      ...item,
+      status,
+      activityLog: [...item.activityLog, logEntry(t('secondLife.logFinalized', { status: labels[status] }))],
+    });
     try {
-      await removeCollectionItem(item.id);
-      if (field) {
-        const current = impactStats[field] ?? 0;
-        await updateProfile({ impactStats: { ...impactStats, [field]: current + 1 } });
-      }
-      dispatch(removeItemLocally(item.id));
-      setMyItems(prev => prev.filter(i => i.id !== item.id));
-      setSelectedItem(null);
+      await finalizeSecondLifeItem(item.id, status);
+      const current = impactStats[status] ?? 0;
+      await updateProfile({ impactStats: { ...impactStats, [status]: current + 1 } });
       dispatch(loadProfile());
       toast.success(t('secondLife.toastFinalized'));
     } catch (err) {
+      replaceItem(item);
       logError(err, 'secondLife/finalizeItem');
       toast.error(t('secondLife.toastError'));
-    } finally {
-      setActionLoading(false);
     }
-  }, [dispatch, impactStats, t]);
+  }, [dispatch, impactStats, replaceItem, t]);
 
   const handleToggleFavorite = useCallback(async (itemId: string) => {
     const wasLiked = likedIds.has(itemId);
@@ -338,22 +390,6 @@ function SecondLife() {
     );
   };
 
-  const getFinalizeLabel = (status: SecondLifeStatus): string => {
-    const map: Partial<Record<SecondLifeStatus, string>> = {
-      sale: t('secondLife.markSold'),
-      gift: t('secondLife.markGifted'),
-      trade: t('secondLife.markTraded'),
-    };
-    return map[status] ?? t('secondLife.finalize');
-  };
-
-  const renderFinalizeIcon = (status: SecondLifeStatus, color: string) => {
-    if (status === 'gift') { return <GiftIcon size={16} color={color} strokeWidth={2} />; }
-    if (status === 'trade') { return <RepeatIcon size={16} color={color} strokeWidth={2} />; }
-    if (status === 'sale') { return <ShoppingBagIcon size={16} color={color} strokeWidth={2} />; }
-    return <CheckIcon size={16} color={color} />;
-  };
-
   // ─── Vitrina tab ───────────────────────────────────────────────────────────
 
   const VITRINA_FILTERS: { id: VitrinaFilter; label: string }[] = [
@@ -392,31 +428,10 @@ function SecondLife() {
 
   const renderVitrinaTab = () => (
     <View style={styles.tabContent}>
-      {/* Filter pills */}
-      <View style={styles.pillRow}>
-        {VITRINA_FILTERS.map(f => (
-          <Touchable
-            key={f.id}
-            style={[
-              styles.pill,
-              vitrinaFilter === f.id
-                ? { backgroundColor: sl.filterPillActiveBackground, borderColor: sl.filterPillActiveBorder }
-                : { backgroundColor: sl.filterPillBackground, borderColor: sl.filterPillBorder },
-            ]}
-            onPress={() => setVitrinaFilter(f.id)}
-            borderRadius={20}
-          >
-            <Text
-              style={[
-                styles.pillText,
-                { color: vitrinaFilter === f.id ? sl.filterPillActiveText : sl.filterPillText },
-              ]}
-            >
-              {f.label}
-            </Text>
-          </Touchable>
-        ))}
-      </View>
+      <FilterButton
+        activeLabel={vitrinaFilter === 'all' ? null : VITRINA_FILTERS.find(f => f.id === vitrinaFilter)?.label ?? null}
+        onPress={() => setFilterSheet('vitrina')}
+      />
 
       {myLoading ? (
         <View style={styles.centered}>
@@ -515,31 +530,10 @@ function SecondLife() {
         })}
       </View>
 
-      {/* Filter pills */}
-      <View style={styles.pillRow}>
-        {MARKET_FILTERS.map(f => (
-          <Touchable
-            key={f.id}
-            style={[
-              styles.pill,
-              mktFilter === f.id
-                ? { backgroundColor: sl.filterPillActiveBackground, borderColor: sl.filterPillActiveBorder }
-                : { backgroundColor: sl.filterPillBackground, borderColor: sl.filterPillBorder },
-            ]}
-            onPress={() => setMktFilter(f.id)}
-            borderRadius={20}
-          >
-            <Text
-              style={[
-                styles.pillText,
-                { color: mktFilter === f.id ? sl.filterPillActiveText : sl.filterPillText },
-              ]}
-            >
-              {f.label}
-            </Text>
-          </Touchable>
-        ))}
-      </View>
+      <FilterButton
+        activeLabel={mktFilter === 'all' ? null : MARKET_FILTERS.find(f => f.id === mktFilter)?.label ?? null}
+        onPress={() => setFilterSheet('market')}
+      />
 
       {mktLoading ? (
         <View style={styles.centered}>
@@ -724,88 +718,17 @@ function SecondLife() {
       />
 
       {/* Item detail sheet */}
-      {selectedItem && (() => {
-        const item = selectedItem;
-        const done = isCompleted(item.status);
-        return (
-          <BottomSheet onClose={() => setSelectedItem(null)} backgroundColor={sl.modalBackground}>
-            <ScrollView contentContainerStyle={styles.sheetBody} showsVerticalScrollIndicator={false}>
-              {item.imageData ? (
-                <AuthedImage data={item.imageData} style={styles.sheetImage} resizeMode="cover" />
-              ) : (
-                <View style={[styles.sheetImagePlaceholder, { backgroundColor: sl.emptyIcon }]}>
-                  <ShirtIcon size={48} color={sl.cardMeta} strokeWidth={1.5} />
-                </View>
-              )}
-              <View style={styles.sheetContent}>
-                <View style={styles.modalTitleRow}>
-                  <Text style={[styles.modalTitle, { color: sl.modalTitle }]}>{item.name}</Text>
-                  {getStatusBadge(item.status)}
-                </View>
-                <Text style={[styles.modalMeta, { color: sl.modalSubtitle }]}>{item.category}</Text>
-                {item.status === 'sale' && (
-                  <View style={[styles.priceRow, { borderColor: sl.modalBorder, backgroundColor: sl.modalBackground }]}>
-                    <Text style={[styles.priceLabel, { color: sl.modalSubtitle }]}>{t('secondLife.price')}</Text>
-                    <TextInput
-                      style={[styles.priceInput, { color: sl.modalTitle }]}
-                      value={editPrice}
-                      onChangeText={setEditPrice}
-                      onBlur={() => handleSavePrice(item, editPrice)}
-                      keyboardType="decimal-pad"
-                      placeholder={t('secondLife.pricePlaceholder')}
-                      placeholderTextColor={sl.modalSubtitle}
-                      returnKeyType="done"
-                      editable={!actionLoading}
-                    />
-                  </View>
-                )}
-                {item.conditionDescription ? (
-                  <Text style={[styles.modalDesc, { color: sl.modalSubtitle }]}>{item.conditionDescription}</Text>
-                ) : null}
-                {item.activityLog.length > 0 && (
-                  <>
-                    <Text style={[styles.sectionTitle, { color: sl.historyText }]}>{t('secondLife.activityLog')}</Text>
-                    {item.activityLog.map((entry, idx) => (
-                      // eslint-disable-next-line react/no-array-index-key
-                      <Text key={idx} style={[styles.logEntry, { color: sl.historyMeta }]}>· {entry.description}</Text>
-                    ))}
-                  </>
-                )}
-                {!done && (
-                  <View style={styles.modalActions}>
-                    <Touchable
-                      style={[styles.actionBtn, { backgroundColor: sl.buttonSecondary, borderColor: sl.buttonSecondaryBorder }]}
-                      onPress={() => handleReturnToCloset(item)}
-                      disabled={actionLoading}
-                      borderRadius={10}
-                    >
-                      {actionLoading
-                        ? <ActivityIndicator size="small" color={sl.buttonSecondaryText} />
-                        : <Text style={[styles.actionBtnText, { color: sl.buttonSecondaryText }]}>{t('secondLife.returnToCloset')}</Text>
-                      }
-                    </Touchable>
-                    <Touchable
-                      style={[styles.actionBtn, { backgroundColor: sl.buttonPrimary }]}
-                      onPress={() => handleFinalize(item)}
-                      disabled={actionLoading}
-                      borderRadius={10}
-                    >
-                      {actionLoading ? (
-                        <ActivityIndicator size="small" color={sl.buttonPrimaryText} />
-                      ) : (
-                        <>
-                          {renderFinalizeIcon(item.status, sl.buttonPrimaryText)}
-                          <Text style={[styles.actionBtnText, { color: sl.buttonPrimaryText }]}>{getFinalizeLabel(item.status)}</Text>
-                        </>
-                      )}
-                    </Touchable>
-                  </View>
-                )}
-              </View>
-            </ScrollView>
-          </BottomSheet>
-        );
-      })()}
+      {selectedItem && (
+        <ItemDetailSheet
+          item={selectedItem}
+          onClose={() => setSelectedItem(null)}
+          onUpdateStatus={status => handleUpdateStatus(selectedItem, status)}
+          onSavePrice={price => handleSavePrice(selectedItem, price)}
+          onSaveComment={comment => handleSaveComment(selectedItem, comment)}
+          onReturnToCloset={() => handleReturnToCloset(selectedItem)}
+          onFinalize={() => handleFinalize(selectedItem)}
+        />
+      )}
 
       {/* Marketplace item sheet */}
       {selectedMarketItem && (() => {
@@ -859,6 +782,23 @@ function SecondLife() {
           </BottomSheet>
         );
       })()}
+
+      {filterSheet === 'vitrina' && (
+        <FilterSheet
+          options={VITRINA_FILTERS}
+          value={vitrinaFilter}
+          onChange={setVitrinaFilter}
+          onClose={() => setFilterSheet(null)}
+        />
+      )}
+      {filterSheet === 'market' && (
+        <FilterSheet
+          options={MARKET_FILTERS}
+          value={mktFilter}
+          onChange={setMktFilter}
+          onClose={() => setFilterSheet(null)}
+        />
+      )}
 
       {/* History month/year picker */}
       {monthSheetOpen && (
@@ -960,24 +900,6 @@ const styles = StyleSheet.create({
     right: '20%',
     height: 2,
     borderRadius: 1,
-  },
-  // ─── Filter pills ────────────────────────────────────────────────────────────
-  pillRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  pillText: {
-    fontSize: 12,
-    fontWeight: '500',
   },
   // ─── Grid ────────────────────────────────────────────────────────────────────
   list: {
@@ -1198,10 +1120,6 @@ const styles = StyleSheet.create({
   historyMeta: {
     fontSize: 11,
   },
-  logEntry: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
   // ─── Sheet ────────────────────────────────────────────────────────────────────
   sheetBody: {
     gap: 0,
@@ -1239,26 +1157,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     marginTop: 4,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 2,
-    marginTop: 4,
-  },
-  priceLabel: {
-    fontSize: 13,
-    fontWeight: '500',
-    marginRight: 8,
-  },
-  priceInput: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-    paddingVertical: 8,
   },
   modalActions: {
     flexDirection: 'row',

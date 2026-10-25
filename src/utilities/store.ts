@@ -17,6 +17,7 @@ import * as Keychain from 'react-native-keychain';
 import sessionReducer, { SessionState } from '@features/auth/sessionSlice';
 import profileReducer from '@features/home/profileSlice';
 import collectionReducer from '@features/collection/collectionSlice';
+import closetIngestReducer from '@features/collection/closetIngestSlice';
 import scheduleReducer from '@features/schedule/scheduleSlice';
 import stylesReducer from '@features/styles/stylesSlice';
 import discoverReducer from '@features/discover/discoverSlice';
@@ -79,6 +80,7 @@ const rootPersistConfig = {
   // notifications persists (not blacklisted) so users keep their notification history
   // deepLink is transient (consumed once by Home on the same launch that received it)
   // onboarding persists (not blacklisted) so each feature's welcome dialog only shows once
+  // closetIngest persists so a dismissed failed-upload banner stays dismissed
   blacklist: ['session', 'profile', 'collection', 'schedule', 'styles', 'discover', 'deepLink'],
   transforms: [locationTransform],
 };
@@ -89,6 +91,7 @@ const rootReducer = combineReducers({
   session: persistReducer<SessionState>(sessionPersistConfig, sessionReducer),
   profile: profileReducer,
   collection: collectionReducer,
+  closetIngest: closetIngestReducer,
   schedule: scheduleReducer,
   styles: stylesReducer,
   discover: discoverReducer,

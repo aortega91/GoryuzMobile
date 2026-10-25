@@ -1,4 +1,4 @@
-import commonColors from '@theme/commonColors';
+import commonColors, { tailwindHues } from '@theme/commonColors';
 import { Theme, getCommonTheme } from '@theme/index';
 import { BrandPalette, withAlpha } from '@theme/palettes';
 
@@ -31,6 +31,8 @@ export interface CollectionTheme extends Theme {
     cardBorder: string;
     cardName: string;
     cardActionIcon: string;
+    /** Sparkles on the regenerate (AI) action — violet, like the app's other AI cues. */
+    cardAiActionIcon: string;
 
     emptyIcon: string;
     emptyTitle: string;
@@ -89,6 +91,27 @@ export interface CollectionTheme extends Theme {
     stylesShortcutBackground: string;
     stylesShortcutBorder: string;
     stylesShortcutIcon: string;
+
+    // Bulk upload (zena's ingest): closet banners — ready (accent), still
+    // processing (neutral) and failed (red) — plus the photo grid of the add
+    // sheet and the error box both sheets share.
+    ingestReadyBackground: string;
+    ingestReadyBorder: string;
+    ingestReadyText: string;
+    ingestNeutralBackground: string;
+    ingestNeutralBorder: string;
+    ingestNeutralText: string;
+    ingestErrorBackground: string;
+    ingestErrorBorder: string;
+    ingestErrorText: string;
+    ingestIconBox: string;
+    ingestProgressTrack: string;
+    ingestProgressFill: string;
+    photoTileBackground: string;
+    photoRemoveBackground: string;
+    photoRemoveIcon: string;
+    photoAddBorder: string;
+    photoAddText: string;
   };
 }
 
@@ -126,6 +149,7 @@ function buildCollectionLight(palette: BrandPalette): CollectionTheme {
       cardBorder: commonColors.grayLight,
       cardName: palette.primary,
       cardActionIcon: commonColors.grayDark,
+      cardAiActionIcon: tailwindHues.violet[500],
 
       emptyIcon: commonColors.gray,
       emptyTitle: palette.primary,
@@ -178,6 +202,24 @@ function buildCollectionLight(palette: BrandPalette): CollectionTheme {
       stylesShortcutBackground: commonColors.white,
       stylesShortcutBorder: palette.accent[200],
       stylesShortcutIcon: palette.accent[700],
+
+      ingestReadyBackground: palette.accent[50],
+      ingestReadyBorder: palette.accent[100],
+      ingestReadyText: palette.accent[900],
+      ingestNeutralBackground: tailwindHues.gray[50],
+      ingestNeutralBorder: tailwindHues.gray[100],
+      ingestNeutralText: tailwindHues.gray[600],
+      ingestErrorBackground: '#FEF2F2',
+      ingestErrorBorder: '#FEE2E2',
+      ingestErrorText: '#991B1B',
+      ingestIconBox: commonColors.white,
+      ingestProgressTrack: tailwindHues.gray[200],
+      ingestProgressFill: accent600,
+      photoTileBackground: tailwindHues.gray[50],
+      photoRemoveBackground: 'rgba(0,0,0,0.60)',
+      photoRemoveIcon: commonColors.white,
+      photoAddBorder: tailwindHues.gray[200],
+      photoAddText: tailwindHues.gray[400],
     },
   };
 }
@@ -216,6 +258,7 @@ function buildCollectionDark(palette: BrandPalette): CollectionTheme {
       cardBorder: commonColors.darkBorder,
       cardName: commonColors.white,
       cardActionIcon: 'rgba(255,255,255,0.60)',
+      cardAiActionIcon: tailwindHues.violet[400],
 
       emptyIcon: 'rgba(255,255,255,0.30)',
       emptyTitle: commonColors.white,
@@ -268,6 +311,24 @@ function buildCollectionDark(palette: BrandPalette): CollectionTheme {
       stylesShortcutBackground: commonColors.darkCard,
       stylesShortcutBorder: palette.accent[800],
       stylesShortcutIcon: accentDefault,
+
+      ingestReadyBackground: withAlpha(accentDefault, 0.1),
+      ingestReadyBorder: withAlpha(accentDefault, 0.2),
+      ingestReadyText: accentDefault,
+      ingestNeutralBackground: tailwindHues.gray[800],
+      ingestNeutralBorder: tailwindHues.gray[700],
+      ingestNeutralText: tailwindHues.gray[300],
+      ingestErrorBackground: 'rgba(127,29,29,0.20)',
+      ingestErrorBorder: 'rgba(127,29,29,0.40)',
+      ingestErrorText: '#FCA5A5',
+      ingestIconBox: tailwindHues.gray[900],
+      ingestProgressTrack: tailwindHues.gray[700],
+      ingestProgressFill: accentDefault,
+      photoTileBackground: tailwindHues.gray[900],
+      photoRemoveBackground: 'rgba(0,0,0,0.60)',
+      photoRemoveIcon: commonColors.white,
+      photoAddBorder: tailwindHues.gray[700],
+      photoAddText: tailwindHues.gray[400],
     },
   };
 }

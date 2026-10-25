@@ -23,6 +23,8 @@ export interface UserProfile {
   createdAt: string;
   email: string;
   phone: string | null;
+  /** Dial code, e.g. "+52" — `phone` holds only the national number. */
+  phoneCountryCode: string | null;
   name: string;
   /** Optional nickname the app greets the user by instead of `name` (zena `getDisplayName`). */
   alias?: string | null;
@@ -66,6 +68,10 @@ export interface UserProfile {
   impactStats: ImpactStats;
   marketplaceFavorites: string[];
   termsAccepted: boolean;
+  /** Push master switch; null until touched counts as on (zena). */
+  pushEnabled: boolean | null;
+  /** Push for messages and friend requests; null counts as on. */
+  pushMessagesEnabled: boolean | null;
 }
 
 // ─── API call ─────────────────────────────────────────────────────────────────

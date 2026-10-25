@@ -61,6 +61,58 @@ export interface StylesTheme extends Theme {
     creatorInputLabel: string;
     creatorInputPlaceholder: string;
 
+    // Manual outfit builder (zena OutfitCreatorView): category column, avatar
+    // stage, editable name, try-on / complete-the-look actions.
+    creatorSlotEmptyBackground: string;
+    creatorSlotEmptyBorder: string;
+    creatorSlotEmptyText: string;
+    creatorSlotChosenBackground: string;
+    creatorSlotChosenBorder: string;
+    creatorSlotCountBackground: string;
+    creatorSlotCountText: string;
+    creatorNameUnderline: string;
+    creatorNameUnderlineActive: string;
+    creatorNameIcon: string;
+    creatorTryOnBackground: string;
+    creatorTryOnText: string;
+    creatorOutlineBorder: string;
+    creatorOutlineText: string;
+    creatorAdviceBackground: string;
+    creatorAdviceText: string;
+    creatorErrorBackground: string;
+    creatorErrorText: string;
+    creatorCheckOn: string;
+    creatorCheckOff: string;
+    creatorOptionActiveBackground: string;
+    creatorOptionActiveBorder: string;
+
+    // Live colour tests (zena ARScannerModal): drapes and garment match.
+    drapeAccent: string;
+    garmentAccent: string;
+    toolActionText: string;
+    toolEmptyText: string;
+    toolSwatchBorder: string;
+    scannerBackground: string;
+    scannerText: string;
+    scannerSubtext: string;
+    scannerScrim: string;
+    scannerLiveBorder: string;
+    scannerStart: string;
+    scannerStop: string;
+    scannerSuggest: string;
+    scannerResultBackground: string;
+    scannerResultText: string;
+    scannerResultMuted: string;
+    scannerSaved: string;
+    scannerPanelBackground: string;
+    scannerPanelBorder: string;
+    scannerPanelLabel: string;
+    scannerPanelText: string;
+    scannerSwatchRing: string;
+    scannerAddBorder: string;
+    scannerAddBackground: string;
+    scannerAddIcon: string;
+
     buttonPrimary: string;
     buttonPrimaryText: string;
     buttonSecondary: string;
@@ -408,6 +460,55 @@ function buildStylesLight(palette: BrandPalette): StylesTheme {
       creatorInputLabel: commonColors.grayDark,
       creatorInputPlaceholder: commonColors.gray,
 
+      creatorSlotEmptyBackground: tailwindHues.gray[50],
+      creatorSlotEmptyBorder: tailwindHues.gray[200],
+      creatorSlotEmptyText: tailwindHues.gray[400],
+      creatorSlotChosenBackground: commonColors.white,
+      creatorSlotChosenBorder: palette.accent[500],
+      creatorSlotCountBackground: accent600,
+      creatorSlotCountText: commonColors.white,
+      creatorNameUnderline: tailwindHues.gray[300],
+      creatorNameUnderlineActive: palette.accent[500],
+      creatorNameIcon: tailwindHues.gray[400],
+      creatorTryOnBackground: 'rgba(17,24,39,0.90)',
+      creatorTryOnText: commonColors.white,
+      creatorOutlineBorder: palette.accent[200],
+      creatorOutlineText: palette.accent[700],
+      creatorAdviceBackground: palette.accent[50],
+      creatorAdviceText: palette.accent[700],
+      creatorErrorBackground: '#FEF2F2',
+      creatorErrorText: '#DC2626',
+      creatorCheckOn: accent600,
+      creatorCheckOff: tailwindHues.gray[300],
+      creatorOptionActiveBackground: palette.accent[50],
+      creatorOptionActiveBorder: palette.accent[500],
+
+      drapeAccent: '#E11D48',
+      garmentAccent: '#9333EA',
+      toolActionText: commonColors.white,
+      toolEmptyText: tailwindHues.gray[400],
+      toolSwatchBorder: tailwindHues.gray[200],
+      scannerBackground: commonColors.black,
+      scannerText: commonColors.white,
+      scannerSubtext: tailwindHues.gray[200],
+      scannerScrim: 'rgba(0,0,0,0.6)',
+      scannerLiveBorder: 'rgba(16,185,129,0.3)',
+      scannerStart: tailwindHues.emerald[600],
+      scannerStop: '#EF4444',
+      scannerSuggest: '#9333EA',
+      scannerResultBackground: 'rgba(255,255,255,0.92)',
+      scannerResultText: tailwindHues.gray[800],
+      scannerResultMuted: tailwindHues.gray[500],
+      scannerSaved: '#22C55E',
+      scannerPanelBackground: commonColors.white,
+      scannerPanelBorder: tailwindHues.gray[100],
+      scannerPanelLabel: tailwindHues.gray[400],
+      scannerPanelText: tailwindHues.gray[500],
+      scannerSwatchRing: accent600,
+      scannerAddBorder: tailwindHues.gray[300],
+      scannerAddBackground: tailwindHues.gray[50],
+      scannerAddIcon: tailwindHues.gray[400],
+
       buttonPrimary: accent600,
       buttonPrimaryText: commonColors.white,
       buttonSecondary: commonColors.offWhite,
@@ -746,6 +847,55 @@ function buildStylesDark(palette: BrandPalette): StylesTheme {
       creatorInputText: commonColors.offWhite,
       creatorInputLabel: commonColors.gray,
       creatorInputPlaceholder: commonColors.grayDark,
+
+      creatorSlotEmptyBackground: 'rgba(17,24,39,0.5)',
+      creatorSlotEmptyBorder: tailwindHues.gray[700],
+      creatorSlotEmptyText: tailwindHues.gray[400],
+      creatorSlotChosenBackground: tailwindHues.gray[800],
+      creatorSlotChosenBorder: palette.accent[500],
+      creatorSlotCountBackground: accentDefault,
+      creatorSlotCountText: commonColors.white,
+      creatorNameUnderline: tailwindHues.gray[600],
+      creatorNameUnderlineActive: palette.accent[500],
+      creatorNameIcon: tailwindHues.gray[400],
+      creatorTryOnBackground: 'rgba(17,24,39,0.80)',
+      creatorTryOnText: commonColors.white,
+      creatorOutlineBorder: palette.accent[800],
+      creatorOutlineText: accentDefault,
+      creatorAdviceBackground: withAlpha(palette.accent[950], 0.4),
+      creatorAdviceText: palette.accent[300],
+      creatorErrorBackground: 'rgba(69,10,10,0.30)',
+      creatorErrorText: '#F87171',
+      creatorCheckOn: accentDefault,
+      creatorCheckOff: tailwindHues.gray[600],
+      creatorOptionActiveBackground: withAlpha(palette.accent[950], 0.4),
+      creatorOptionActiveBorder: palette.accent[500],
+
+      drapeAccent: '#E11D48',
+      garmentAccent: '#9333EA',
+      toolActionText: commonColors.white,
+      toolEmptyText: tailwindHues.gray[500],
+      toolSwatchBorder: tailwindHues.gray[700],
+      scannerBackground: commonColors.black,
+      scannerText: commonColors.white,
+      scannerSubtext: tailwindHues.gray[200],
+      scannerScrim: 'rgba(0,0,0,0.6)',
+      scannerLiveBorder: 'rgba(16,185,129,0.3)',
+      scannerStart: tailwindHues.emerald[600],
+      scannerStop: '#EF4444',
+      scannerSuggest: '#9333EA',
+      scannerResultBackground: 'rgba(255,255,255,0.92)',
+      scannerResultText: tailwindHues.gray[800],
+      scannerResultMuted: tailwindHues.gray[500],
+      scannerSaved: '#22C55E',
+      scannerPanelBackground: tailwindHues.gray[900],
+      scannerPanelBorder: tailwindHues.gray[800],
+      scannerPanelLabel: tailwindHues.gray[400],
+      scannerPanelText: tailwindHues.gray[400],
+      scannerSwatchRing: accentDefault,
+      scannerAddBorder: tailwindHues.gray[600],
+      scannerAddBackground: tailwindHues.gray[800],
+      scannerAddIcon: tailwindHues.gray[400],
 
       buttonPrimary: accent400,
       buttonPrimaryText: commonColors.white,

@@ -105,7 +105,7 @@ function HomePanel({
 
   const name = getDisplayName(profile) || fallbackName || t('home.defaultName');
 
-  // While the checklist is on screen it already asks for the avatar and the
+  // While the checklist is pending it already asks for the avatar and the
   // first garment: repeating that in a banner would say the same thing twice.
   const showOnboarding = !!onboarding && !onboarding.rewardClaimed;
   const showAvatarNudge = !showOnboarding && !!profile && !profile.avatarDescription;

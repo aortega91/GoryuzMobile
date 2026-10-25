@@ -22,6 +22,8 @@ export interface PendingDeepLink {
   /** Community only — open Messages on this conversation. */
   friendId?: string;
   friendName?: string;
+  /** Closet only — open the review of this bulk upload. */
+  ingestJobId?: string;
 }
 
 /** What the notification carried, from an FCM `data` block or a history row. */
@@ -44,8 +46,8 @@ export interface DeepLinkSource {
  * push should not be the one way back into them. `home` is zena's Inicio
  * (HomeView) — where `onboarding_reward` lands.
  *
- * `closet` covers zena's `closet_ready`. The bulk-ingest review it deep-links
- * into is not ported, so that push opens the collection and stops there.
+ * `closet` covers zena's `closet_ready`, whose `ingest` param opens the review
+ * of that bulk upload.
  */
 const VIEW_TO_MODULE: Partial<Record<string, ActiveModule>> = {
   home: 'home',
@@ -97,6 +99,11 @@ export function resolveDeepLink(source: DeepLinkSource): PendingDeepLink | null 
       friendId: params.get('friendId') ?? source.senderId,
       friendName: source.title,
     };
+  }
+
+  const ingestJobId = params.get('ingest');
+  if (view === 'closet' && ingestJobId) {
+    return { module, ingestJobId };
   }
 
   return { module };

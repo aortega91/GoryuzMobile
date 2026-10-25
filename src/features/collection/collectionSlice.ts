@@ -4,12 +4,11 @@ import { logError } from '@utilities/crashlytics';
 import { clearSession } from '@features/auth/sessionSlice';
 import {
   fetchCollection,
-  addCollectionItems,
   updateCollectionItem,
   updateItemImage,
   removeCollectionItem,
 } from './api/collectionApi';
-import { ClothingItem, ScannedItem } from './types';
+import { ClothingItem } from './types';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -30,25 +29,6 @@ const initialState: CollectionState = {
 export const loadCollection = createAsyncThunk(
   'collection/load',
   async () => fetchCollection(),
-);
-
-function generateId(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = Math.floor(Math.random() * 16);
-    const v = c === 'x' ? r : (r % 4) + 8;
-    return v.toString(16);
-  });
-}
-
-export const addItems = createAsyncThunk(
-  'collection/addItems',
-  async (scannedItems: ScannedItem[]) => {
-    const items: ClothingItem[] = scannedItems.map(item => ({
-      ...item,
-      id: generateId(),
-    }));
-    return addCollectionItems(items);
-  },
 );
 
 export const renameItem = createAsyncThunk(
@@ -105,20 +85,6 @@ const collectionSlice = createSlice({
         state.status = 'failed';
         state.error = action.error.message ?? 'Failed to load collection';
         logError(new Error(state.error), 'loadCollection');
-      });
-
-    // addItems
-    builder
-      .addCase(addItems.fulfilled, (state, action) => {
-        console.log('[collectionSlice] addItems.fulfilled payload:', action.payload);
-        state.items.unshift(...action.payload);
-      })
-      .addCase(addItems.rejected, (_state, action) => {
-        console.error('[collectionSlice] addItems.rejected:', action.error);
-        logError(
-          new Error(action.error.message ?? 'Failed to add items'),
-          'addItems',
-        );
       });
 
     // renameItem

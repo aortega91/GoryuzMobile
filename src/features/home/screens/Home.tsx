@@ -281,6 +281,10 @@ function Home() {
   // opens it straight to `messages`; the drawer opens the default `connections`.
   const [communityView, setCommunityView] = useState<'connections' | 'messages'>('connections');
   const [dmFriend, setDmFriend] = useState<{ id: string; name?: string } | null>(null);
+  // Bulk upload to review, from a `closet_ready` push — handed to Collection,
+  // which owns the review sheet, and cleared once it has opened it.
+  const [ingestJobToReview, setIngestJobToReview] = useState<string | null>(null);
+  const clearIngestJobToReview = useCallback(() => setIngestJobToReview(null), []);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const drawerRef = useRef<DrawerMenuHandle>(null);
   const [activeTab, setActiveTab] = useState<HomeTab>('feed');
@@ -303,7 +307,7 @@ function Home() {
     data: onboardingData,
     refetch: refetchOnboarding,
   } = useRequest(fetchOnboardingStatus);
-  // Hides the checklist as soon as the reward is credited, before the refetch lands.
+  // Shows the checklist as claimed as soon as the reward is credited, before the refetch lands.
   const [rewardClaimedLocally, setRewardClaimedLocally] = useState(false);
   const [isClaimingReward, setIsClaimingReward] = useState(false);
   const onboarding = onboardingData && rewardClaimedLocally
@@ -431,7 +435,9 @@ function Home() {
   const pendingDeepLink = useSelector((state: RootState) => state.deepLink.pendingDeepLink);
   useEffect(() => {
     if (!pendingDeepLink) return;
-    const { module, friendId, friendName } = pendingDeepLink;
+    const {
+      module, friendId, friendName, ingestJobId,
+    } = pendingDeepLink;
 
     if (module === 'community' && friendId) {
       setDmFriend({ id: friendId, name: friendName });
@@ -440,6 +446,8 @@ function Home() {
       // A community link with no conversation to open: the list is the landing.
       setCommunityView('connections');
     }
+    // `closet_ready`: the closet opens that upload's review.
+    if (ingestJobId) setIngestJobToReview(ingestJobId);
 
     setActiveModule(module);
     dispatch(clearPendingDeepLink());
@@ -794,7 +802,16 @@ function Home() {
             </>
           )}
 
-          {activeModule === 'closet' && <Collection openAddOnMount={closetOpenAdd} onOpenStyles={() => handleNavigate('styles')} />}
+          {activeModule === 'closet' && (
+            <Collection
+              openAddOnMount={closetOpenAdd}
+              onOpenStyles={() => handleNavigate('styles')}
+              onOpenSecondLife={() => handleNavigate('second_life')}
+              reviewIngestJobId={ingestJobToReview}
+              onReviewIngestOpened={clearIngestJobToReview}
+              onBuyGems={() => setActiveModule('subscription')}
+            />
+          )}
           {activeModule === 'styles' && <Styles initialTab={stylesTab} onGoToCloset={() => handleNavigate('closet')} />}
           {activeModule === 'schedule' && <Schedule onAskStylist={askStylist} onViewPlans={() => setActiveModule('subscription')} />}
           {activeModule === 'profile' && (

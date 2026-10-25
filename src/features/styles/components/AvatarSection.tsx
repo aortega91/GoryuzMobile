@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -32,6 +32,8 @@ import {
   toBase64Image,
   validateBodyPhoto,
 } from '../api/stylesGenerateApi';
+import ConfirmSheet, { ConfirmRequest } from './ConfirmSheet';
+import PhotoSourceSheet, { PhotoSource } from './PhotoSourceSheet';
 
 interface Props {
   profile: UserProfile | null;
@@ -61,6 +63,9 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
   const { openCamera, openGallery } = useCameraPermission();
 
   const [validating, setValidating] = useState<PhotoTarget | null>(null);
+  // Bottom sheets, like the rest of the module's dialogs (no system alerts).
+  const [photoSourceFor, setPhotoSourceFor] = useState<PhotoTarget | null>(null);
+  const [notice, setNotice] = useState<ConfirmRequest | null>(null);
   const [isGeneratingBody, setIsGeneratingBody] = useState(false);
   const [isGeneratingFace, setIsGeneratingFace] = useState(false);
 
@@ -69,14 +74,9 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
   const useAvatarInOutfits = isVip && profile?.useAvatarGeneration === true;
   const busy = validating != null || isGeneratingBody || isGeneratingFace;
 
-  const showError = (title: string, message: string) => Alert.alert(title, message);
+  const showError = (title: string, message: string) => setNotice({ title, message });
 
-  const uploadPhoto = async (target: PhotoTarget, source: 'camera' | 'gallery') => {
-    const res = source === 'camera' ? await openCamera() : await openGallery();
-    if (res.status !== 'success') return;
-    const asset = res.response.assets?.[0];
-    if (!asset?.base64 || !asset.type) return;
-
+  const validateAndSave = async (target: PhotoTarget, asset: { base64: string; type: string }) => {
     setValidating(target);
     try {
       // Same check for both: the only thing that invalidates a photo is more
@@ -96,16 +96,18 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
     }
   };
 
-  const pickPhoto = (target: PhotoTarget) => {
-    Alert.alert(
-      target === 'face' ? t('styles.avatarFacePhotoUpload') : t('styles.avatarPhotoUpload'),
-      target === 'face' ? t('styles.avatarFaceHint') : t('styles.avatarBodyHint'),
-      [
-        { text: t('styles.photoFromCamera'), onPress: () => uploadPhoto(target, 'camera') },
-        { text: t('styles.photoFromGallery'), onPress: () => uploadPhoto(target, 'gallery') },
-        { text: t('common.cancel'), style: 'cancel' },
-      ],
-    );
+  const pickPhoto = (target: PhotoTarget) => setPhotoSourceFor(target);
+
+  /**
+   * Resolves as soon as the picker returns so the source sheet can close; the
+   * validation (slow, network) carries on with its own spinner on the row.
+   */
+  const launchPicker = async (target: PhotoTarget, source: PhotoSource) => {
+    const res = source === 'camera' ? await openCamera() : await openGallery();
+    if (res.status !== 'success') return;
+    const asset = res.response.assets?.[0];
+    if (!asset?.base64 || !asset.type) return;
+    validateAndSave(target, { base64: asset.base64, type: asset.type });
   };
 
   const handleGenerateBody = async () => {
@@ -381,6 +383,16 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
           </Touchable>
         </View>
       ) : null}
+
+      {photoSourceFor && (
+        <PhotoSourceSheet
+          title={photoSourceFor === 'face' ? t('styles.avatarFacePhotoUpload') : t('styles.avatarPhotoUpload')}
+          hint={photoSourceFor === 'face' ? t('styles.avatarFaceHint') : t('styles.avatarBodyHint')}
+          onSelect={source => launchPicker(photoSourceFor, source)}
+          onClose={() => setPhotoSourceFor(null)}
+        />
+      )}
+      {notice && <ConfirmSheet request={notice} onClose={() => setNotice(null)} />}
     </View>
   );
 }

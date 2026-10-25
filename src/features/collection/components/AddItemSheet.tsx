@@ -1,57 +1,105 @@
 import React, { useState, useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Asset } from 'react-native-image-picker';
 
-import AuthedImage from '@components/AuthedImage';
 import BottomSheet, { BottomSheetHandle } from '@components/BottomSheet';
 import PermissionModal from '@components/PermissionModal';
 import Touchable from '@components/Touchable';
 import useCollectionTheme from '@hooks/useCollectionTheme';
 import useCameraPermission from '@hooks/useCameraPermission';
 import { logError } from '@utilities/crashlytics';
-import toast from '@utilities/toast';
 import {
-  CameraIcon, ImageIcon, GemIcon, CheckIcon, SparklesIcon,
+  CameraIcon, ClockIcon, CloseIcon, GemIcon, ImageIcon, PlusIcon, SparklesIcon,
 } from '@assets/icons';
-import { identifyItems, extractItem } from '../api/aiApi';
-import { ClothingCategory, ScannedItem } from '../types';
+import { identifyItems } from '../api/aiApi';
+import {
+  createIngestJob,
+  ingestErrorOf,
+  IngestJob,
+  IngestPhotoInput,
+  MAX_INGEST_PHOTOS,
+  uploadIngestPhoto,
+} from '../api/closetIngestApi';
 
-const COST_PER_ITEM = 3; // charged by POST /closet per saved item
+const COST_PER_ITEM = 3; // charged per approved garment by /closet/ingest/:id/approve
 
-// Identify + extract during scan → show previews → save selected
-type Stage = 'pick' | 'scanning' | 'confirm' | 'saving' | 'error';
+/**
+ * Photos are downscaled at pick time, like zena's `compressImageFile` default
+ * tier: ten full-size photos as base64 would be heavy to hold and to upload.
+ */
+const PICK_OPTIONS = { maxWidth: 800, maxHeight: 800 } as const;
 
-interface IdentifiedItem {
-  name: string;
-  category: string;
-  imageData: string | null; // null if extraction failed
+const SHEET_PADDING = 24;
+const GRID_COLUMNS = 3;
+const GRID_GAP = 8;
+
+type Stage = 'upload' | 'analyzing' | 'confirm' | 'starting' | 'queued';
+
+interface SelectedPhoto {
+  id: string;
+  uri: string;
+  base64: string;
+  mimeType: string;
 }
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Tops: '#6366F1',
-  Bottoms: '#7C3AED',
-  'One-Pieces': '#A855F7',
-  Outerwear: '#3B82F6',
-  Footwear: '#EC4899',
-  Accessories: '#F59E0B',
-};
+/** A photo already scanned, ready to become part of the job. */
+interface AnalyzedPhoto {
+  base64: string;
+  mimeType: string;
+  items: { name: string; category: string }[];
+}
 
 interface AddItemSheetProps {
   gemCount: number;
+  /** Open bulk-upload jobs — the one this sheet created shows its progress. */
+  jobs: IngestJob[];
   onClose: () => void;
-  onAdd: (items: ScannedItem[]) => void;
+  /** A job was created: the closet refreshes its banners. */
+  onQueued: () => void;
+  onReviewJob: (jobId: string) => void;
+  onBuyGems: () => void;
 }
 
-function AddItemSheet({ gemCount, onClose, onAdd }: AddItemSheetProps) {
+let photoSeq = 0;
+const toSelectedPhoto = (asset: Asset): SelectedPhoto | null => {
+  if (!asset.base64 || !asset.uri) return null;
+  photoSeq += 1;
+  return {
+    id: `${Date.now()}-${photoSeq}`,
+    uri: asset.uri,
+    base64: asset.base64,
+    mimeType: asset.type ?? 'image/jpeg',
+  };
+};
+
+/**
+ * Add garments — port of zena `AddItemModal`. The user picks up to 10 photos,
+ * the garments are identified (free) and the total cost is confirmed BEFORE
+ * anything starts.
+ *
+ * The slow part — cutting out each garment — runs in zena's worker, so this
+ * only creates the job: the user can close the sheet, even the app, and comes
+ * back through the notification. Gems are charged on approval, in
+ * `IngestReviewSheet`.
+ */
+function AddItemSheet({
+  gemCount, jobs, onClose, onQueued, onReviewJob, onBuyGems,
+}: AddItemSheetProps) {
   const sheetRef = useRef<BottomSheetHandle>(null);
   const theme = useCollectionTheme();
   const tokens = theme.collection;
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const tileSize = (width - SHEET_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
 
   const {
     openCamera,
@@ -61,170 +109,148 @@ function AddItemSheet({ gemCount, onClose, onAdd }: AddItemSheetProps) {
     handleOpenSettings,
   } = useCameraPermission();
 
-  const [stage, setStage] = useState<Stage>('pick');
-  const [identifiedItems, setIdentifiedItems] = useState<IdentifiedItem[]>([]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [scanProgress, setScanProgress] = useState({ current: 0, total: 0 });
-  const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0 });
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [sourceImage, setSourceImage] = useState<{ base64: string; mimeType: string } | null>(null);
-  const [regeneratingIndex, setRegeneratingIndex] = useState<number | null>(null);
+  const [stage, setStage] = useState<Stage>('upload');
+  const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
+  const [analyzed, setAnalyzed] = useState<AnalyzedPhoto[]>([]);
+  const [analyzeProgress, setAnalyzeProgress] = useState({ current: 0, total: 0 });
+  const [error, setError] = useState<string | null>(null);
+  const [jobId, setJobId] = useState<string | null>(null);
 
-  // ─── Scan: identify then extract all items (extract is free) ─────────────────
+  const isBusy = stage === 'analyzing' || stage === 'starting';
+  const room = MAX_INGEST_PHOTOS - photos.length;
 
-  const handleScan = useCallback(
-    async (base64Image: string, mimeType: string) => {
-      setStage('scanning');
-      setScanProgress({ current: 0, total: 0 });
-      setSourceImage({ base64: base64Image, mimeType });
+  const totalItems = analyzed.reduce((sum, photo) => sum + photo.items.length, 0);
+  const gemCost = totalItems * COST_PER_ITEM;
+  const missingGems = Math.max(0, gemCost - gemCount);
 
-      try {
-        const rawItems = await identifyItems(base64Image, mimeType);
-        if (rawItems.length === 0) {
-          setErrorMsg(t('collection.noItemsFound'));
-          setStage('error');
-          return;
-        }
+  /** The job just created, to show its progress without leaving the sheet. */
+  const currentJob = jobs.find(job => job.id === jobId);
 
-        setScanProgress({ current: 0, total: rawItems.length });
+  const addAssets = useCallback((assets: Asset[] | undefined) => {
+    const picked = (assets ?? [])
+      .map(toSelectedPhoto)
+      .filter((photo): photo is SelectedPhoto => photo !== null);
+    if (picked.length === 0) return;
 
-        let completed = 0;
-        const withImages = await Promise.all(
-          rawItems.map(async item => {
-            try {
-              const imageData = await extractItem(base64Image, mimeType, item.name);
-              completed += 1;
-              setScanProgress({ current: completed, total: rawItems.length });
-              return { ...item, imageData };
-            } catch (err: unknown) {
-              completed += 1;
-              setScanProgress({ current: completed, total: rawItems.length });
-              logError(
-                err instanceof Error ? err : new Error(String(err)),
-                `extractItem:${item.name}`,
-              );
-              return { ...item, imageData: null };
-            }
-          }),
-        );
-
-        setIdentifiedItems(withImages);
-        setSelected(new Set(withImages.map((_, i) => i)));
-        setStage('confirm');
-      } catch (err: unknown) {
-        console.error('[AddItemSheet] scan error:', err);
-        logError(
-          err instanceof Error ? err : new Error(String(err)),
-          'handleScan',
-        );
-        setErrorMsg(t('collection.errorScan'));
-        setStage('error');
-      }
-    },
-    [t],
-  );
+    // The picker is already capped at `room`; the camera adds one at a time.
+    setError(picked.length > room
+      ? t('collection.maxPhotosReached', { max: MAX_INGEST_PHOTOS })
+      : null);
+    setPhotos(prev => [...prev, ...picked].slice(0, MAX_INGEST_PHOTOS));
+  }, [room, t]);
 
   const handlePickCamera = useCallback(async () => {
-    const result = await openCamera();
-    console.log('[AddItemSheet] camera result status:', result.status);
-    if (result.status !== 'success') return;
-    const asset = result.response.assets?.[0];
-    if (!asset?.base64) {
-      console.warn('[AddItemSheet] camera: no base64 in asset');
+    if (room <= 0) {
+      setError(t('collection.maxPhotosReached', { max: MAX_INGEST_PHOTOS }));
       return;
     }
-    await handleScan(asset.base64, asset.type ?? 'image/jpeg');
-  }, [openCamera, handleScan]);
+    const result = await openCamera(PICK_OPTIONS);
+    if (result.status !== 'success') return;
+    addAssets(result.response.assets);
+  }, [room, openCamera, addAssets, t]);
 
+  // The gallery is the natural way to load several at once.
   const handlePickGallery = useCallback(async () => {
-    const result = await openGallery();
-    console.log('[AddItemSheet] gallery result status:', result.status);
-    if (result.status !== 'success') return;
-    const asset = result.response.assets?.[0];
-    if (!asset?.base64) {
-      console.warn('[AddItemSheet] gallery: no base64 in asset');
+    if (room <= 0) {
+      setError(t('collection.maxPhotosReached', { max: MAX_INGEST_PHOTOS }));
       return;
     }
-    await handleScan(asset.base64, asset.type ?? 'image/jpeg');
-  }, [openGallery, handleScan]);
+    const result = await openGallery({ ...PICK_OPTIONS, selectionLimit: room });
+    if (result.status !== 'success') return;
+    addAssets(result.response.assets);
+  }, [room, openGallery, addAssets, t]);
 
-  const toggleItem = (index: number) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      if (next.has(index)) {
-        next.delete(index);
-      } else {
-        next.add(index);
-      }
-      return next;
-    });
+  const handleRemovePhoto = (id: string) => {
+    setError(null);
+    setPhotos(prev => prev.filter(photo => photo.id !== id));
   };
 
-  // ─── Regenerate a single item's image (free — same call used during scan) ────
+  /**
+   * Step 1: identify. It is free, and it is what lets the user see the exact
+   * cost before committing to anything.
+   */
+  const handleAnalyze = useCallback(async () => {
+    if (photos.length === 0) return;
+    setStage('analyzing');
+    setError(null);
 
-  const handleRegenerateItem = useCallback(
-    async (index: number) => {
-      if (!sourceImage) return;
-      const target = identifiedItems[index];
-      setRegeneratingIndex(index);
-      try {
-        const imageData = await extractItem(sourceImage.base64, sourceImage.mimeType, target.name);
-        setIdentifiedItems(prev => prev.map((it, i) => (i === index ? { ...it, imageData } : it)));
-      } catch (err: unknown) {
-        logError(
-          err instanceof Error ? err : new Error(String(err)),
-          `regenerateItem:${target.name}`,
-        );
-        toast.error(t('collection.regenerateError'));
-      } finally {
-        setRegeneratingIndex(null);
-      }
-    },
-    [sourceImage, identifiedItems, t],
-  );
-
-  // ─── Confirm: images already extracted — just save selected ──────────────────
-
-  const handleConfirm = useCallback(async () => {
-    const toSave = identifiedItems.filter((_, i) => selected.has(i));
-    const validItems: ScannedItem[] = toSave
-      .filter(item => item.imageData !== null)
-      .map(item => ({
-        name: item.name,
-        category: (item.category as ClothingCategory) ?? 'Accessories',
-        imageData: item.imageData as string,
-      }));
-
-    if (validItems.length === 0) return;
-
-    setStage('saving');
-    setSaveProgress({ current: 0, total: validItems.length });
-
+    const results: AnalyzedPhoto[] = [];
     try {
-      onAdd(validItems);
-      sheetRef.current?.close();
+      // One photo at a time, like zena: it drives the progress label and keeps
+      // ten parallel Gemini calls from hitting the quota.
+      await photos.reduce(async (previous, photo, index) => {
+        await previous;
+        setAnalyzeProgress({ current: index + 1, total: photos.length });
+        const items = await identifyItems(photo.base64, photo.mimeType);
+        if (items.length > 0) {
+          results.push({ base64: photo.base64, mimeType: photo.mimeType, items });
+        }
+      }, Promise.resolve());
     } catch (err: unknown) {
-      logError(
-        err instanceof Error ? err : new Error(String(err)),
-        'handleConfirm',
-      );
-      setErrorMsg(t('collection.errorScan'));
-      setStage('error');
+      logError(err instanceof Error ? err : new Error(String(err)), 'AddItemSheet.analyze');
+      setError(t('collection.processingError'));
+      setStage('upload');
+      return;
     }
-  }, [identifiedItems, selected, onAdd, t]);
 
-  const totalCost = selected.size * COST_PER_ITEM;
-  const canAfford = gemCount >= totalCost;
+    if (results.length === 0) {
+      setError(t('collection.noItemsIdentifiedMulti'));
+      setStage('upload');
+      return;
+    }
+
+    setAnalyzed(results);
+    setStage('confirm');
+  }, [photos, t]);
+
+  /** Step 2: upload the photos and create the job. From here on the app is not needed. */
+  const handleConfirm = useCallback(async () => {
+    setStage('starting');
+    setError(null);
+    try {
+      const uploaded: IngestPhotoInput[] = await Promise.all(
+        analyzed.map(async photo => ({
+          imageUrl: await uploadIngestPhoto(photo.base64, photo.mimeType),
+          mimeType: photo.mimeType,
+          items: photo.items,
+        })),
+      );
+      const job = await createIngestJob(uploaded);
+      setJobId(job.id);
+      setStage('queued');
+      onQueued();
+    } catch (err: unknown) {
+      const code = ingestErrorOf(err);
+      if (code === 'Insufficient tokens') {
+        setError(t('collection.ingestInsufficient', { count: missingGems }));
+      } else if (code === 'Ingest in progress') {
+        setError(t('collection.ingestAlreadyRunning'));
+      } else if (code === 'Ingest unavailable') {
+        setError(t('collection.ingestUnavailable'));
+      } else {
+        setError(t('collection.processingError'));
+      }
+      setStage('confirm');
+    }
+  }, [analyzed, missingGems, onQueued, t]);
+
+  const handleReview = () => {
+    if (!jobId) return;
+    const id = jobId;
+    sheetRef.current?.close(() => onReviewJob(id));
+  };
 
   // ─── Renderers ────────────────────────────────────────────────────────────────
 
-  const renderPick = () => (
+  const tileStyle = { width: tileSize, height: tileSize };
+
+  const renderUpload = () => (
     <>
       <Text style={[styles.title, { color: tokens.modalTitle }]}>
         {t('collection.scanningTitle')}
       </Text>
       <Text style={[styles.subtitle, { color: tokens.modalSubtitle }]}>
-        {t('collection.scanningSubtitle')}
+        {t('collection.scanningSubtitle', { max: MAX_INGEST_PHOTOS })}
       </Text>
 
       <View style={styles.pickOptions}>
@@ -269,13 +295,55 @@ function AddItemSheet({ gemCount, onClose, onAdd }: AddItemSheetProps) {
         </Touchable>
       </View>
 
+      {photos.length > 0 && (
+        <View style={styles.photosBlock}>
+          <Text style={[styles.photosCount, { color: tokens.modalSubtitle }]}>
+            {t('collection.selectedPhotosCount', { count: photos.length, max: MAX_INGEST_PHOTOS })}
+          </Text>
+          <View style={styles.photoGrid}>
+            {photos.map(photo => (
+              <View
+                key={photo.id}
+                style={[
+                  styles.photoTile,
+                  tileStyle,
+                  { backgroundColor: tokens.photoTileBackground, borderColor: tokens.cardBorder },
+                ]}
+              >
+                <Image source={{ uri: photo.uri }} style={styles.photoImage} resizeMode="cover" />
+                <Touchable
+                  onPress={() => handleRemovePhoto(photo.id)}
+                  borderRadius={12}
+                  hitSlop={{
+                    top: 8, bottom: 8, left: 8, right: 8,
+                  }}
+                  accessibilityLabel={t('collection.removePhoto')}
+                  style={[styles.photoRemove, { backgroundColor: tokens.photoRemoveBackground }]}
+                >
+                  <CloseIcon size={12} color={tokens.photoRemoveIcon} strokeWidth={2.5} />
+                </Touchable>
+              </View>
+            ))}
+            {room > 0 && (
+              <Touchable
+                onPress={handlePickGallery}
+                borderRadius={12}
+                style={[styles.photoAdd, tileStyle, { borderColor: tokens.photoAddBorder }]}
+              >
+                <PlusIcon size={20} color={tokens.photoAddText} />
+                <Text style={[styles.photoAddText, { color: tokens.photoAddText }]}>
+                  {t('collection.addMorePhotos')}
+                </Text>
+              </Touchable>
+            )}
+          </View>
+        </View>
+      )}
+
       <View
         style={[
           styles.notice,
-          {
-            backgroundColor: tokens.noticeBackground,
-            borderColor: tokens.noticeBorder,
-          },
+          { backgroundColor: tokens.noticeBackground, borderColor: tokens.noticeBorder },
         ]}
       >
         <GemIcon size={14} color={tokens.noticeText} />
@@ -286,34 +354,18 @@ function AddItemSheet({ gemCount, onClose, onAdd }: AddItemSheetProps) {
     </>
   );
 
-  const renderScanning = () => (
+  const renderWorking = () => (
     <View style={styles.centerBlock}>
       <ActivityIndicator size="large" color={tokens.buttonPrimary} />
-      <Text style={[styles.scanningLabel, { color: tokens.modalTitle }]}>
-        {scanProgress.total === 0
-          ? t('collection.scanningIdentifying')
-          : t('collection.scanningProcessing', {
-              current: scanProgress.current,
-              total: scanProgress.total,
-            })}
+      <Text style={[styles.workingLabel, { color: tokens.modalTitle }]}>
+        {stage === 'analyzing'
+          ? t('collection.analyzingPhotos', analyzeProgress)
+          : t('collection.ingestStarting')}
       </Text>
-      <Text style={[styles.scanningHint, { color: tokens.modalSubtitle }]}>
-        {t('collection.scanningOptimizing')}
-      </Text>
-    </View>
-  );
-
-  const renderSaving = () => (
-    <View style={styles.centerBlock}>
-      <ActivityIndicator size="large" color={tokens.buttonPrimary} />
-      <Text style={[styles.scanningLabel, { color: tokens.modalTitle }]}>
-        {t('collection.scanningProcessing', {
-          current: saveProgress.current,
-          total: saveProgress.total,
-        })}
-      </Text>
-      <Text style={[styles.scanningHint, { color: tokens.modalSubtitle }]}>
-        {t('collection.scanningOptimizing')}
+      <Text style={[styles.workingHint, { color: tokens.modalSubtitle }]}>
+        {stage === 'analyzing'
+          ? t('collection.analyzingPhotosDescription')
+          : t('collection.ingestStartingDescription')}
       </Text>
     </View>
   );
@@ -321,168 +373,170 @@ function AddItemSheet({ gemCount, onClose, onAdd }: AddItemSheetProps) {
   const renderConfirm = () => (
     <>
       <Text style={[styles.title, { color: tokens.modalTitle }]}>
-        {t('collection.scanConfirmTitle')}
+        {t('collection.ingestConfirmTitle')}
       </Text>
-      <Text style={[styles.successText, { color: theme.common.successGreen }]}>
-        {t('collection.scanningSuccess')}
-      </Text>
-
-      <View
-        style={[
-          styles.notice,
-          {
-            backgroundColor: tokens.noticeBackground,
-            borderColor: tokens.noticeBorder,
-          },
-        ]}
-      >
-        <SparklesIcon size={14} color={tokens.noticeText} />
-        <Text style={[styles.noticeText, { color: tokens.noticeText }]}>
-          {t('collection.regenerateFreeInfo')}
+      <View style={styles.summaryRow}>
+        <View style={[styles.summaryIcon, { backgroundColor: tokens.ingestReadyBackground }]}>
+          <SparklesIcon size={22} color={tokens.itemSelectedAccent} />
+        </View>
+        <Text style={[styles.summaryText, { color: tokens.modalTitle }]}>
+          {t('collection.ingestFoundSummary', {
+            items: t('collection.countItems', { count: totalItems }),
+            photos: t('collection.countPhotos', { count: analyzed.length }),
+          })}
         </Text>
       </View>
 
-      <View style={styles.itemsList}>
-        {identifiedItems.map((item, index) => {
-          const isSelected = selected.has(index);
-          const isRegenerating = regeneratingIndex === index;
-          const dotColor = CATEGORY_COLORS[item.category] ?? '#9CA3AF';
-          const itemRowActiveStyle = {
-            backgroundColor: isSelected ? tokens.secondLifeOptionBackground : tokens.cardBackground,
-            borderColor: isSelected ? tokens.itemSelectedAccent : tokens.cardBorder,
-          };
-          const checkCircleStyle = { backgroundColor: tokens.itemSelectedAccent };
-          return (
-            <Touchable
-              key={`${item.name}-${item.category}`}
-              onPress={() => toggleItem(index)}
-              borderRadius={12}
-              style={[styles.itemRow, itemRowActiveStyle]}
-            >
-              {item.imageData ? (
-                <AuthedImage
-                  data={item.imageData}
-                  style={styles.itemThumb}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View style={[styles.itemThumbPlaceholder, { backgroundColor: dotColor }]} />
-              )}
-              <View style={styles.itemRowText}>
-                <Text
-                  style={[styles.itemRowName, { color: tokens.cardName }]}
-                  numberOfLines={1}
-                >
-                  {item.name}
-                </Text>
-                <Text style={[styles.itemRowCategory, { color: tokens.modalSubtitle }]}>
-                  {item.category}
-                </Text>
-              </View>
-              <Touchable
-                onPress={() => handleRegenerateItem(index)}
-                disabled={isRegenerating}
-                style={[styles.itemRegenerateBtn, isRegenerating && styles.btnDisabled]}
-                borderRadius={14}
-                hitSlop={{
-                  top: 6, bottom: 6, left: 6, right: 6,
-                }}
-                accessibilityLabel={t('collection.regenerateAction')}
-              >
-                {isRegenerating ? (
-                  <ActivityIndicator size="small" color={tokens.itemSelectedAccent} />
-                ) : (
-                  <SparklesIcon size={16} color={tokens.itemSelectedAccent} />
-                )}
-              </Touchable>
-              {isSelected && (
-                <View style={[styles.checkCircle, checkCircleStyle]}>
-                  <CheckIcon size={12} color="#FFFFFF" strokeWidth={3} />
-                </View>
-              )}
-            </Touchable>
-          );
-        })}
+      <View style={[styles.costRow, { borderColor: tokens.modalBorder }]}>
+        <Text style={[styles.costLabel, { color: tokens.modalSubtitle }]}>
+          {t('collection.totalCost')}
+        </Text>
+        <View style={[styles.costBadge, { backgroundColor: tokens.gemBadgeBackground, borderColor: tokens.gemBadgeBorder }]}>
+          <GemIcon size={14} color={tokens.gemBadgeText} />
+          <Text style={[styles.costValue, { color: tokens.gemBadgeText }]}>{gemCost}</Text>
+        </View>
       </View>
+
+      {/* The balance only shows when it is a problem. */}
+      {missingGems > 0 && (
+        <Text style={[styles.insufficient, { color: theme.common.errorRed }]}>
+          {t('collection.ingestInsufficient', { count: missingGems })}
+        </Text>
+      )}
     </>
   );
 
-  const renderError = () => (
+  const renderQueued = () => (
     <View style={styles.centerBlock}>
-      <Text style={[styles.errorText, { color: theme.common.errorRed }]}>
-        {errorMsg}
+      <View style={[styles.queuedIcon, { backgroundColor: tokens.ingestReadyBackground }]}>
+        <ClockIcon size={36} color={tokens.itemSelectedAccent} />
+      </View>
+      <Text style={[styles.workingLabel, { color: tokens.modalTitle }]}>
+        {t('collection.ingestQueuedTitle')}
       </Text>
-      <Touchable
-        onPress={() => setStage('pick')}
-        borderRadius={8}
-        style={[styles.retryBtn, { backgroundColor: tokens.buttonPrimary }]}
-      >
-        <Text style={[styles.btnText, { color: tokens.buttonPrimaryText }]}>
-          {t('common.retry')}
-        </Text>
-      </Touchable>
+      <Text style={[styles.workingHint, { color: tokens.modalSubtitle }]}>
+        {t('collection.ingestQueuedDescription')}
+      </Text>
+      {currentJob && (
+        <View style={styles.queuedProgress}>
+          <View style={[styles.progressTrack, { backgroundColor: tokens.ingestProgressTrack }]}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  backgroundColor: tokens.ingestProgressFill,
+                  width: `${Math.round((currentJob.readyItems / Math.max(1, currentJob.totalItems)) * 100)}%`,
+                },
+              ]}
+            />
+          </View>
+          <Text style={[styles.progressLabel, { color: tokens.modalSubtitle }]}>
+            {t('collection.ingestProgressLabel', {
+              ready: currentJob.readyItems,
+              total: currentJob.totalItems,
+            })}
+          </Text>
+        </View>
+      )}
     </View>
   );
 
-  const showFooter = stage === 'pick' || stage === 'confirm' || stage === 'error';
+  const primaryAction = (() => {
+    if (stage === 'upload') {
+      return {
+        label: t('collection.analyzePhotosAction'),
+        Icon: SparklesIcon,
+        onPress: handleAnalyze,
+        disabled: photos.length === 0,
+      };
+    }
+    if (stage === 'confirm') {
+      return missingGems > 0
+        ? {
+          label: t('collection.buyGemsAction'),
+          Icon: GemIcon,
+          onPress: () => sheetRef.current?.close(onBuyGems),
+          disabled: false,
+        }
+        : {
+          label: t('collection.continueAction'), Icon: null, onPress: handleConfirm, disabled: false,
+        };
+    }
+    if (stage === 'queued' && currentJob?.status === 'ready') {
+      return {
+        label: t('collection.ingestReviewAction'), Icon: null, onPress: handleReview, disabled: false,
+      };
+    }
+    return null;
+  })();
 
   return (
     <>
-      <BottomSheet ref={sheetRef} onClose={onClose} backgroundColor={tokens.modalBackground}>
-        <View style={styles.content}>
-          {stage === 'pick' && renderPick()}
-          {stage === 'scanning' && renderScanning()}
-          {stage === 'confirm' && renderConfirm()}
-          {stage === 'saving' && renderSaving()}
-          {stage === 'error' && renderError()}
-
-          {showFooter && (
-            <View style={styles.footer}>
-              <Touchable
-                onPress={() => sheetRef.current?.close()}
-                borderRadius={10}
-                style={[
-                  styles.footerBtn,
-                  {
-                    backgroundColor: tokens.buttonSecondary,
-                    borderColor: tokens.buttonSecondaryBorder,
-                  },
-                ]}
-              >
-                <Text style={[styles.btnText, { color: tokens.buttonSecondaryText }]}>
-                  {t('common.cancel')}
-                </Text>
-              </Touchable>
-
-              {stage === 'confirm' && (
-                <Touchable
-                  onPress={handleConfirm}
-                  disabled={selected.size === 0 || !canAfford}
-                  borderRadius={10}
-                  style={[
-                    styles.footerBtn,
-                    styles.footerBtnPrimary,
-                    { backgroundColor: tokens.buttonPrimary },
-                    (selected.size === 0 || !canAfford) && styles.btnDisabled,
-                  ]}
-                >
-                  {selected.size > 0 && (
-                    <View style={styles.gemCost}>
-                      <GemIcon size={12} color={tokens.buttonPrimaryText} />
-                      <Text style={[styles.gemCostText, { color: tokens.buttonPrimaryText }]}>
-                        -{totalCost}G
-                      </Text>
-                    </View>
-                  )}
-                  <Text
-                    style={[styles.btnText, { color: tokens.buttonPrimaryText }]}
-                    numberOfLines={1}
-                  >
-                    {t('collection.confirmAndAdd')}
-                  </Text>
-                </Touchable>
-              )}
+      <BottomSheet
+        ref={sheetRef}
+        onClose={onClose}
+        backgroundColor={tokens.modalBackground}
+        draggable={!isBusy}
+      >
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          {error && (
+            <View
+              style={[
+                styles.errorBox,
+                { backgroundColor: tokens.ingestErrorBackground, borderColor: tokens.ingestErrorBorder },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: tokens.ingestErrorText }]}>{error}</Text>
             </View>
+          )}
+          {stage === 'upload' && renderUpload()}
+          {isBusy && renderWorking()}
+          {stage === 'confirm' && renderConfirm()}
+          {stage === 'queued' && renderQueued()}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <Touchable
+            onPress={() => sheetRef.current?.close()}
+            disabled={isBusy}
+            borderRadius={10}
+            style={[
+              styles.footerBtn,
+              { backgroundColor: tokens.buttonSecondary, borderColor: tokens.buttonSecondaryBorder },
+              isBusy && styles.btnDisabled,
+            ]}
+          >
+            <Text style={[styles.btnText, { color: tokens.buttonSecondaryText }]}>
+              {stage === 'queued' ? t('collection.closeAction') : t('common.cancel')}
+            </Text>
+          </Touchable>
+
+          {primaryAction && (
+            <Touchable
+              onPress={primaryAction.onPress}
+              disabled={primaryAction.disabled}
+              borderRadius={10}
+              style={[
+                styles.footerBtn,
+                styles.footerBtnPrimary,
+                { backgroundColor: tokens.buttonPrimary },
+                primaryAction.disabled && styles.btnDisabled,
+              ]}
+            >
+              {primaryAction.Icon && (
+                <primaryAction.Icon size={16} color={tokens.buttonPrimaryText} />
+              )}
+              <Text
+                style={[styles.btnText, { color: tokens.buttonPrimaryText }]}
+                numberOfLines={1}
+              >
+                {primaryAction.label}
+              </Text>
+            </Touchable>
           )}
         </View>
       </BottomSheet>
@@ -499,9 +553,14 @@ function AddItemSheet({ gemCount, onClose, onAdd }: AddItemSheetProps) {
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   content: {
-    padding: 24,
+    padding: SHEET_PADDING,
     paddingTop: 8,
+    paddingBottom: 16,
     gap: 16,
   },
   title: {
@@ -510,11 +569,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
-    marginTop: -8,
-  },
-  successText: {
-    fontSize: 13,
-    fontWeight: '500',
     marginTop: -8,
   },
   pickOptions: {
@@ -540,6 +594,51 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 16,
   },
+  photosBlock: {
+    gap: 10,
+  },
+  photosCount: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  photoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: GRID_GAP,
+  },
+  photoTile: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  photoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  photoRemove: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoAdd: {
+    borderRadius: 12,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  photoAddText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
   notice: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -556,77 +655,100 @@ const styles = StyleSheet.create({
   centerBlock: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
-    gap: 16,
+    paddingVertical: 32,
+    gap: 14,
   },
-  scanningLabel: {
+  workingLabel: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     textAlign: 'center',
   },
-  scanningHint: {
+  workingHint: {
     fontSize: 13,
+    lineHeight: 18,
     textAlign: 'center',
+    maxWidth: 300,
   },
-  itemsList: {
-    gap: 8,
-  },
-  itemRow: {
+  summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1.5,
     gap: 12,
   },
-  itemThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+  summaryIcon: {
+    padding: 10,
+    borderRadius: 16,
   },
-  itemThumbPlaceholder: {
-    width: 52,
-    height: 52,
-    borderRadius: 8,
-  },
-  itemRowText: {
+  summaryText: {
     flex: 1,
-    gap: 2,
+    fontSize: 16,
+    fontWeight: '600',
   },
-  itemRowName: {
+  costRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  costLabel: {
+    fontSize: 14,
+  },
+  costBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  costValue: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  insufficient: {
     fontSize: 14,
     fontWeight: '600',
   },
-  itemRowCategory: {
-    fontSize: 11,
+  queuedIcon: {
+    padding: 20,
+    borderRadius: 999,
   },
-  checkCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+  queuedProgress: {
+    width: '100%',
+    maxWidth: 280,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
   },
-  itemRegenerateBtn: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
+  progressTrack: {
+    width: '100%',
+    height: 8,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  errorBox: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   errorText: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  retryBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    borderRadius: 8,
+    fontSize: 13,
+    lineHeight: 18,
   },
   footer: {
     flexDirection: 'row',
     gap: 10,
+    paddingHorizontal: SHEET_PADDING,
+    paddingTop: 8,
   },
   footerBtn: {
     flex: 1,
@@ -640,9 +762,6 @@ const styles = StyleSheet.create({
   },
   footerBtnPrimary: {
     borderWidth: 0,
-    flexDirection: 'column',
-    gap: 2,
-    paddingVertical: 8,
   },
   btnDisabled: {
     opacity: 0.4,
@@ -650,15 +769,6 @@ const styles = StyleSheet.create({
   btnText: {
     fontSize: 14,
     fontWeight: '600',
-  },
-  gemCost: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  gemCostText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
 });
 

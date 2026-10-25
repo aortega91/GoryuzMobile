@@ -55,8 +55,9 @@ interface OnboardingChecklistProps {
 /**
  * "First steps" checklist on Inicio — port of zena `OnboardingChecklist.tsx`.
  *
- * Disappears once the reward is claimed. Until then it can be collapsed down
- * to its progress bar; the preference is persisted (zena keeps it in
+ * Unlike zena it stays after the reward is claimed: every task shows as done
+ * and the badge says the gems were already collected. It can be collapsed
+ * down to its progress bar; the preference is persisted (zena keeps it in
  * localStorage) so it stays collapsed when the user comes back to Inicio.
  */
 function OnboardingChecklist({
@@ -76,13 +77,17 @@ function OnboardingChecklist({
     dispatch(setHomeChecklistCollapsed(!isCollapsed));
   }, [dispatch, isCollapsed]);
 
-  if (!status || status.rewardClaimed) {
+  if (!status) {
     return null;
   }
 
+  // Tasks are derived from live data, so one can flip back to pending (e.g.
+  // the only garment deleted) — once paid out, the checklist reads as done.
+  const claimed = status.rewardClaimed;
+  const completedCount = claimed ? status.totalCount : status.completedCount;
   const total = Math.max(1, status.totalCount);
-  const progress = Math.round((status.completedCount / total) * 100);
-  const canClaim = status.allCompleted;
+  const progress = Math.round((completedCount / total) * 100);
+  const canClaim = status.allCompleted && !claimed;
 
   return (
     <View
@@ -105,7 +110,9 @@ function OnboardingChecklist({
           <View style={[styles.rewardBadge, { backgroundColor: h.rewardBadgeBackground }]}>
             <GemIcon size={14} color={h.rewardBadgeText} />
             <Text style={[styles.rewardBadgeText, { color: h.rewardBadgeText }]}>
-              {t('home.onboardingReward', { gems: status.rewardGems })}
+              {t(claimed ? 'home.onboardingRewardClaimed' : 'home.onboardingReward', {
+                gems: status.rewardGems,
+              })}
             </Text>
           </View>
         </View>
@@ -116,7 +123,9 @@ function OnboardingChecklist({
 
       {!isCollapsed && (
         <Text style={[styles.subtitle, { color: h.checklistSubtitle }]}>
-          {t('home.onboardingSubtitle', { total: status.totalCount })}
+          {claimed
+            ? t('home.onboardingClaimedSubtitle', { gems: status.rewardGems })
+            : t('home.onboardingSubtitle', { total: status.totalCount })}
         </Text>
       )}
 
@@ -131,14 +140,14 @@ function OnboardingChecklist({
           />
         </View>
         <Text style={[styles.progressText, { color: h.progressText }]}>
-          {status.completedCount}/{status.totalCount}
+          {completedCount}/{status.totalCount}
         </Text>
       </View>
 
       {!isCollapsed && (
         <View style={styles.taskList}>
           {ONBOARDING_TASK_KEYS.map(key => {
-            const done = !!status.tasks[key];
+            const done = claimed || !!status.tasks[key];
             const Icon = TASK_ICONS[key];
             return (
               <Touchable

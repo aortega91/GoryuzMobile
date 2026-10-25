@@ -12,6 +12,9 @@ export interface UpdateProfilePayload {
   /** The unique @handle. Validated + normalised server-side (400 / 409). */
   nickname?: string;
   phone?: string;
+  phoneCountryCode?: string;
+  pushEnabled?: boolean;
+  pushMessagesEnabled?: boolean;
   gender?: 'male' | 'female' | 'neutral';
   aiName?: string;
   language?: string;
@@ -29,6 +32,8 @@ export interface UpdateProfilePayload {
   colorSeason?: string;
   colorimetryResult?: string;
   colorPalette?: string[];
+  /** Colours tried with the virtual drapes (zena keeps at most 20). */
+  savedDrapeColors?: { id: string; hex: string; name: string; result: string }[];
   availableTags?: string[];
   useAdvancedModel?: boolean;
 }

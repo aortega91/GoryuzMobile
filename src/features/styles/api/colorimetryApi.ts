@@ -28,3 +28,43 @@ export function saveColorimetryProfile(patch: {
 }): Promise<UserProfile> {
   return apiPost<UserProfile>('/profile', patch);
 }
+
+// ─── Live colour tests (zena ARScannerModal) — 5 gems each ───────────────────
+
+export interface SavedDrapeColor {
+  id: string;
+  /** `rgba(r,g,b,0.4)` — the overlay colour, the format zena stores. */
+  hex: string;
+  name: string;
+  result: string;
+}
+
+/** How a colour held under the face suits the user. */
+export function analyzeColorDrape(params: {
+  imageBase64: string;
+  mimeType: string;
+  colorName: string;
+  colorSeason?: string;
+}): Promise<{ feedback: string; percentage: number }> {
+  return apiPost('/gemini/color-drape', params);
+}
+
+/** Whether the garment in front of the camera suits the user. */
+export function analyzeGarmentCompatibility(params: {
+  userImageBase64: string;
+  userMime: string;
+  clothImageBase64: string;
+  clothMime: string;
+  colorSeason: string;
+}): Promise<{ percentage: number; reason: string }> {
+  return apiPost('/gemini/garment-compatibility', params);
+}
+
+/** Colours the AI suggests trying, read from the camera frame. */
+export function suggestDrapeColors(params: {
+  imageBase64: string;
+  mimeType: string;
+}): Promise<{ hex: string; name: string }[]> {
+  return apiPost('/gemini/suggest-colors', params);
+}
+

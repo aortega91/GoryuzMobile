@@ -8,6 +8,8 @@ import useStylesTheme from '@hooks/useStylesTheme';
 export interface ChoiceOption {
   id: string;
   label: string;
+  /** Silhouette drawn above the label, in the tile's text colour. */
+  renderIcon?: (color: string) => React.ReactNode;
 }
 
 interface Props {
@@ -21,12 +23,22 @@ interface Props {
   optional?: boolean;
   tone: string;
   disabled?: boolean;
+  /** Tiles per row, as in zena (2–5). */
+  columns?: number;
 }
 
-/** One question of a beauty questionnaire (zena `beauty/BeautyChoice`), as chips. */
-function BeautyChoice({ step, title, hint, options, value, onChange, optional, tone, disabled }: Props) {
+/**
+ * One question of a beauty questionnaire — port of zena `beauty/BeautyChoice`:
+ * a grid of tiles, with a silhouette over the label when the question has one
+ * (face shape, eyes, hair…), because those are chosen by looking, not reading.
+ */
+function BeautyChoice({
+  step, title, hint, options, value, onChange, optional, tone, disabled, columns = 4,
+}: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
+  const hasIcons = options.some(option => option.renderIcon);
+  const tileWidth = { width: `${100 / columns}%` as const };
 
   return (
     <View style={styles.wrap}>
@@ -43,24 +55,33 @@ function BeautyChoice({ step, title, hint, options, value, onChange, optional, t
       <View style={styles.options}>
         {options.map(option => {
           const active = value === option.id;
+          const color = active ? s.toneOnColor : s.choiceText;
           return (
-            <Touchable
-              key={option.id}
-              disabled={disabled}
-              onPress={() => onChange(active && optional ? null : option.id)}
-              borderRadius={14}
-              style={[
-                styles.chip,
-                active
-                  ? { backgroundColor: tone, borderColor: tone }
-                  : { backgroundColor: s.choiceBackground, borderColor: s.choiceBorder },
-                disabled && styles.disabled,
-              ]}
-            >
-              <Text style={[styles.chipText, { color: active ? s.toneOnColor : s.choiceText }]}>
-                {option.label}
-              </Text>
-            </Touchable>
+            <View key={option.id} style={[styles.cell, tileWidth]}>
+              <Touchable
+                disabled={disabled}
+                // Tapping again clears an optional answer: one given by mistake
+                // could not be taken back otherwise.
+                onPress={() => onChange(active && optional ? null : option.id)}
+                borderRadius={16}
+                accessibilityLabel={option.label}
+                style={[
+                  styles.tile,
+                  active
+                    ? { backgroundColor: tone, borderColor: tone }
+                    : { backgroundColor: s.choiceBackground, borderColor: s.choiceBorder },
+                  disabled && styles.disabled,
+                ]}
+              >
+                {option.renderIcon?.(color)}
+                <Text
+                  style={[styles.tileText, hasIcons && styles.tileTextSmall, { color }]}
+                  numberOfLines={2}
+                >
+                  {option.label}
+                </Text>
+              </Touchable>
+            </View>
           );
         })}
       </View>
@@ -76,9 +97,21 @@ const styles = StyleSheet.create({
   title: { fontSize: 14, fontWeight: '700', flexShrink: 1 },
   optional: { fontSize: 11, fontWeight: '600' },
   hint: { fontSize: 12, lineHeight: 16 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, borderWidth: 1 },
-  chipText: { fontSize: 13, fontWeight: '600' },
+  options: {
+    flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, marginHorizontal: -4,
+  },
+  cell: { padding: 4 },
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    borderRadius: 16,
+    borderWidth: 2,
+  },
+  tileText: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  tileTextSmall: { fontSize: 10 },
   disabled: { opacity: 0.6 },
 });
 

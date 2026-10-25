@@ -1,4 +1,4 @@
-import commonColors from '@theme/commonColors';
+import commonColors, { tailwindHues } from '@theme/commonColors';
 import { Theme, getCommonTheme } from '@theme/index';
 import { BrandPalette, withAlpha } from '@theme/palettes';
 
@@ -77,6 +77,41 @@ export interface SecondLifeTheme extends Theme {
     monthOptionText: string;
     monthOptionActiveBackground: string;
     monthOptionCheck: string;
+
+    // Item detail (zena SecondLifeItemDetailModal): status picker, condition
+    // comment, price overlay, history and the pinned footer.
+    detailIconBackground: string;
+    detailIcon: string;
+    detailLabel: string;
+    optionBorder: string;
+    optionText: string;
+    optionSaleBackground: string;
+    optionSaleBorder: string;
+    optionSaleText: string;
+    optionTradeBackground: string;
+    optionTradeBorder: string;
+    optionTradeText: string;
+    optionGiftBackground: string;
+    optionGiftBorder: string;
+    optionGiftText: string;
+    commentBackground: string;
+    commentBorder: string;
+    commentLabel: string;
+    commentText: string;
+    addCommentBorder: string;
+    addCommentText: string;
+    editorBackground: string;
+    inputBackground: string;
+    inputText: string;
+    inputPlaceholder: string;
+    priceOverlayBackground: string;
+    priceOverlayText: string;
+    priceEditBackground: string;
+    priceEditIcon: string;
+    historyCheck: string;
+    footerBorder: string;
+    finalizedBackground: string;
+    finalizedText: string;
   };
 }
 
@@ -162,6 +197,39 @@ function buildSecondLifeLight(palette: BrandPalette): SecondLifeTheme {
       monthOptionText: commonColors.grayDark,
       monthOptionActiveBackground: withAlpha(accent600, 0.08),
       monthOptionCheck: accent600,
+
+      detailIconBackground: tailwindHues.emerald[50],
+      detailIcon: tailwindHues.emerald[600],
+      detailLabel: tailwindHues.gray[400],
+      optionBorder: tailwindHues.gray[100],
+      optionText: tailwindHues.gray[500],
+      optionSaleBackground: palette.accent[50],
+      optionSaleBorder: palette.accent[500],
+      optionSaleText: palette.accent[700],
+      optionTradeBackground: '#F0FDF4',
+      optionTradeBorder: '#22C55E',
+      optionTradeText: '#15803D',
+      optionGiftBackground: '#FDF2F8',
+      optionGiftBorder: '#EC4899',
+      optionGiftText: '#BE185D',
+      commentBackground: tailwindHues.amber[50],
+      commentBorder: tailwindHues.amber[100],
+      commentLabel: '#D97706',
+      commentText: '#92400E',
+      addCommentBorder: tailwindHues.gray[200],
+      addCommentText: tailwindHues.gray[400],
+      editorBackground: tailwindHues.gray[50],
+      inputBackground: commonColors.white,
+      inputText: tailwindHues.gray[900],
+      inputPlaceholder: tailwindHues.gray[400],
+      priceOverlayBackground: 'rgba(255,255,255,0.9)',
+      priceOverlayText: accent600,
+      priceEditBackground: tailwindHues.gray[100],
+      priceEditIcon: tailwindHues.gray[600],
+      historyCheck: tailwindHues.emerald[500],
+      footerBorder: tailwindHues.gray[100],
+      finalizedBackground: tailwindHues.gray[100],
+      finalizedText: tailwindHues.gray[400],
     },
   };
 }
@@ -250,6 +318,39 @@ function buildSecondLifeDark(palette: BrandPalette): SecondLifeTheme {
       monthOptionText: commonColors.offWhite,
       monthOptionActiveBackground: withAlpha(accentDefault, 0.15),
       monthOptionCheck: accentDefault,
+
+      detailIconBackground: 'rgba(2,44,34,0.3)',
+      detailIcon: '#34D399',
+      detailLabel: tailwindHues.gray[500],
+      optionBorder: tailwindHues.gray[800],
+      optionText: tailwindHues.gray[500],
+      optionSaleBackground: withAlpha(palette.accent[900], 0.3),
+      optionSaleBorder: accent400,
+      optionSaleText: palette.accent[300],
+      optionTradeBackground: 'rgba(20,83,45,0.3)',
+      optionTradeBorder: '#4ADE80',
+      optionTradeText: '#86EFAC',
+      optionGiftBackground: 'rgba(131,24,67,0.3)',
+      optionGiftBorder: '#F472B6',
+      optionGiftText: '#F9A8D4',
+      commentBackground: 'rgba(69,26,3,0.2)',
+      commentBorder: 'rgba(120,53,15,0.5)',
+      commentLabel: '#FBBF24',
+      commentText: '#FDE68A',
+      addCommentBorder: tailwindHues.gray[700],
+      addCommentText: tailwindHues.gray[500],
+      editorBackground: tailwindHues.gray[800],
+      inputBackground: tailwindHues.gray[900],
+      inputText: commonColors.white,
+      inputPlaceholder: tailwindHues.gray[500],
+      priceOverlayBackground: 'rgba(17,24,39,0.9)',
+      priceOverlayText: accent400,
+      priceEditBackground: tailwindHues.gray[800],
+      priceEditIcon: tailwindHues.gray[400],
+      historyCheck: tailwindHues.emerald[500],
+      footerBorder: tailwindHues.gray[800],
+      finalizedBackground: tailwindHues.gray[800],
+      finalizedText: tailwindHues.gray[500],
     },
   };
 }

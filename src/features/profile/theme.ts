@@ -57,6 +57,12 @@ export interface ProfileTheme extends Theme {
     buttonSecondaryBorder: string;
     buttonSecondaryText: string;
 
+    // Push notifications section (zena PushNotificationsSection).
+    switchTrackOn: string;
+    switchTrackOff: string;
+    switchThumb: string;
+    pushWarnBackground: string;
+    pushWarnText: string;
     gemBadgeBackground: string;
     gemBadgeText: string;
     gemBadgeBorder: string;
@@ -164,6 +170,11 @@ function buildProfileLight(palette: BrandPalette): ProfileTheme {
       buttonSecondaryText: commonColors.grayDark,
 
       // Gem/coin badge is a fixed purple in the reference — not theme-tied.
+      switchTrackOn: accent600,
+      switchTrackOff: tailwindHues.gray[300],
+      switchThumb: commonColors.white,
+      pushWarnBackground: tailwindHues.orange[50],
+      pushWarnText: '#9A3412',
       gemBadgeBackground: '#EDE9F7',
       gemBadgeText: '#5B21B6',
       gemBadgeBorder: '#C4B5FD',
@@ -266,6 +277,11 @@ function buildProfileDark(palette: BrandPalette): ProfileTheme {
       buttonSecondaryBorder: commonColors.darkBorder,
       buttonSecondaryText: 'rgba(255,255,255,0.80)',
 
+      switchTrackOn: accentDefault,
+      switchTrackOff: tailwindHues.gray[600],
+      switchThumb: commonColors.white,
+      pushWarnBackground: 'rgba(124,45,18,0.2)',
+      pushWarnText: '#FED7AA',
       gemBadgeBackground: '#2D1B69',
       gemBadgeText: '#C4B5FD',
       gemBadgeBorder: '#4C1D95',

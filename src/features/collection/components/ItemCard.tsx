@@ -10,7 +10,7 @@ import AuthedImage from '@components/AuthedImage';
 import Touchable from '@components/Touchable';
 import useCollectionTheme from '@hooks/useCollectionTheme';
 import {
-  PencilIcon, GiftIcon, TrashIcon, RefreshCwIcon,
+  PencilIcon, GiftIcon, TrashIcon, SparklesIcon,
 } from '@assets/icons';
 import { ClothingItem } from '../types';
 
@@ -77,7 +77,7 @@ function ItemCard({
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           accessibilityLabel={t('collection.regenerateAction')}
         >
-          <RefreshCwIcon size={17} color="#F59E0B" />
+          <SparklesIcon size={17} color={tokens.cardAiActionIcon} />
         </Touchable>
 
         <View style={[styles.actionDivider, { backgroundColor: tokens.cardBorder }]} />

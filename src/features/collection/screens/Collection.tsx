@@ -24,16 +24,19 @@ import toast from '@utilities/toast';
 import FeatureWelcomeModal from '@components/FeatureWelcomeModal';
 import {
   loadCollection,
-  addItems,
   renameItem,
   deleteItem,
   persistItemImage,
   removeItemLocally,
 } from '../collectionSlice';
-import { ClothingCategory, ClothingItem, ScannedItem } from '../types';
+import { ClothingCategory, ClothingItem } from '../types';
 import CategoryTabs from '../components/CategoryTabs';
 import ItemCard from '../components/ItemCard';
 import AddItemSheet from '../components/AddItemSheet';
+import IngestBanners from '../components/IngestBanners';
+import IngestReviewSheet from '../components/IngestReviewSheet';
+import useClosetIngest from '../hooks/useClosetIngest';
+import { retryIngestJob } from '../api/closetIngestApi';
 import RenameItemModal from '../components/RenameItemModal';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import SecondLifeSheet from '../components/SecondLifeSheet';
@@ -44,11 +47,26 @@ type FilterCategory = ClothingCategory | 'All';
 interface CollectionProps {
   /** Switches the app to the Styles module (owned by Home's module state). */
   onOpenStyles?: () => void;
+  /** Switches the app to the Second Life module (the header subtitle's link). */
+  onOpenSecondLife?: () => void;
   /** Opens the add-items sheet as soon as the closet mounts (Home's "Add items"). */
   openAddOnMount?: boolean;
+  /** A bulk upload to review, from the `closet_ready` push (`?ingest=`). */
+  reviewIngestJobId?: string | null;
+  /** The review above was opened — Home clears it so it does not reopen. */
+  onReviewIngestOpened?: () => void;
+  /** Out of gems for a bulk upload: Home opens the gem store. */
+  onBuyGems?: () => void;
 }
 
-function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
+function Collection({
+  onOpenStyles,
+  onOpenSecondLife,
+  openAddOnMount = false,
+  reviewIngestJobId = null,
+  onReviewIngestOpened,
+  onBuyGems,
+}: CollectionProps) {
   const theme = useCollectionTheme();
   const tokens = theme.collection;
   const { t } = useTranslation();
@@ -67,6 +85,20 @@ function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
   const [deleting, setDeleting] = useState<ClothingItem | null>(null);
   const [secondLife, setSecondLife] = useState<ClothingItem | null>(null);
   const [regenerating, setRegenerating] = useState<ClothingItem | null>(null);
+  const [reviewingJobId, setReviewingJobId] = useState<string | null>(null);
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+
+  // Bulk uploads: ready ones are offered for review, processing ones are
+  // announced so the user knows they run on their own (zena ClosetView).
+  const {
+    jobs: ingestJobs, readyJobs, processingJobs, failedJobs, refreshJobs,
+  } = useClosetIngest();
+
+  useEffect(() => {
+    if (!reviewIngestJobId) return;
+    setReviewingJobId(reviewIngestJobId);
+    onReviewIngestOpened?.();
+  }, [reviewIngestJobId, onReviewIngestOpened]);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -79,11 +111,11 @@ function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await dispatch(loadCollection());
+      await Promise.all([dispatch(loadCollection()), refreshJobs()]);
     } finally {
       setIsRefreshing(false);
     }
-  }, [dispatch]);
+  }, [dispatch, refreshJobs]);
 
   const filteredItems = useMemo(() => {
     let result = items;
@@ -97,14 +129,25 @@ function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
     return result;
   }, [items, activeCategory, search]);
 
-  const handleAdd = useCallback(
-    async (scannedItems: ScannedItem[]) => {
-      await dispatch(addItems(scannedItems)).unwrap();
-      dispatch(loadProfile());
-      toast.success(t('collection.toastAdded'));
-    },
-    [dispatch, t],
-  );
+  // Approval is where the gems are charged: reload the closet and the balance.
+  const handleIngestApproved = useCallback(() => {
+    dispatch(loadCollection());
+    dispatch(loadProfile());
+    refreshJobs();
+    toast.success(t('collection.toastAdded'));
+  }, [dispatch, refreshJobs, t]);
+
+  const handleRetryIngest = useCallback(async (jobId: string) => {
+    setRetryingJobId(jobId);
+    try {
+      await retryIngestJob(jobId);
+    } catch {
+      toast.error(t('collection.ingestUnavailable'));
+    } finally {
+      setRetryingJobId(null);
+      refreshJobs();
+    }
+  }, [refreshJobs, t]);
 
   // With garments loaded, the next thing is combining them: jump straight to
   // Styles' outfit creator instead of making the user go back there (zena).
@@ -261,7 +304,12 @@ function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
         </View>
         <Text style={[styles.headerSubtitle, { color: tokens.emptySubtitle }]}>
           {t('collection.subtitle')}{' '}
-          <Text style={[styles.headerSubtitleLink, { color: tokens.buttonPrimary }]}>
+          {/* An inline link has to be a nested Text: a Touchable would break the line. */}
+          <Text
+            onPress={onOpenSecondLife}
+            accessibilityRole="link"
+            style={[styles.headerSubtitleLink, { color: tokens.buttonPrimary }]}
+          >
             {t('collection.subtitleSecondLife')}
           </Text>
         </Text>
@@ -283,6 +331,15 @@ function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
           </Text>
         </View>
       </View>
+
+        <IngestBanners
+          readyJobs={readyJobs}
+          processingJobs={processingJobs}
+          failedJobs={failedJobs}
+          retryingJobId={retryingJobId}
+          onReview={setReviewingJobId}
+          onRetry={handleRetryIngest}
+        />
 
         {/* Search bar */}
         <View
@@ -346,8 +403,21 @@ function Collection({ onOpenStyles, openAddOnMount = false }: CollectionProps) {
       {showAdd && (
         <AddItemSheet
           gemCount={gemCount}
+          jobs={ingestJobs}
           onClose={() => setShowAdd(false)}
-          onAdd={handleAdd}
+          onQueued={refreshJobs}
+          onReviewJob={setReviewingJobId}
+          onBuyGems={() => onBuyGems?.()}
+        />
+      )}
+      {reviewingJobId && (
+        <IngestReviewSheet
+          jobId={reviewingJobId}
+          gemCount={gemCount}
+          onClose={() => setReviewingJobId(null)}
+          onApproved={handleIngestApproved}
+          onJobChanged={refreshJobs}
+          onBuyGems={() => onBuyGems?.()}
         />
       )}
       {renaming && (
@@ -424,6 +494,7 @@ const styles = StyleSheet.create({
   },
   headerSubtitleLink: {
     fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   aiNotice: {
     flexDirection: 'row',
