@@ -1,6 +1,21 @@
 import { apiGet, apiPost, apiPut, apiDelete } from '@api/client';
 import { toIsoTimestamp } from '@utilities/date';
+import { SecondLifeItem } from '@features/secondLife/types';
 import { CommunityUser, FriendRequest, Conversation, ChatMessage } from '../types';
+
+function toSecondLifeItem(raw: any): SecondLifeItem {
+  return {
+    id: String(raw.id),
+    name: raw.name ?? '',
+    category: raw.category ?? '',
+    imageData: raw.imageData ?? null,
+    status: raw.status,
+    // The API sends the price as a number; the Segunda Vida screens keep it as a string.
+    price: raw.price === null || raw.price === undefined ? undefined : String(raw.price),
+    conditionDescription: raw.conditionDescription ?? null,
+    activityLog: [],
+  };
+}
 
 function normalizeFriendshipStatus(
   raw: string | null | undefined,
@@ -18,6 +33,7 @@ export async function fetchFollowing(): Promise<CommunityUser[]> {
     handle: u.handle ?? u.nickname,
     avatarUrl: u.avatarUrl,
     friendshipStatus: 'following' as const,
+    secondLifeItems: Array.isArray(u.secondLifeItems) ? u.secondLifeItems.map(toSecondLifeItem) : [],
   }));
 }
 

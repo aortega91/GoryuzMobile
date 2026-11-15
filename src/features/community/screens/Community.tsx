@@ -43,6 +43,7 @@ import {
 } from '../api/communityApi';
 import { CommunityUser, Conversation, FriendRequest } from '../types';
 import ChatThread from '../components/ChatThread';
+import FriendProfile from '../components/FriendProfile';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -226,6 +227,8 @@ function Community({
   const [view, setView] = useState<CommunityView>(initialView);
   const [connTab, setConnTab] = useState<ConnectionsTab>('following');
   const [activeChat, setActiveChat] = useState<Conversation | null>(null);
+  // The friend whose profile (Segunda Vida showcase) is open, tapped from Following.
+  const [selectedFriend, setSelectedFriend] = useState<CommunityUser | null>(null);
 
   // ─ Connections data ──────────────────────────────────────────────────────
   const { data: following, loading: followingLoading, refetch: refetchFollowing } = useRequest(fetchFollowing);
@@ -293,6 +296,7 @@ function Community({
       toast.error(t('community.sendFailed'));
       return;
     }
+    setSelectedFriend(null);
     setView('messages');
     const existing = (conversations ?? []).find(cv => cv.otherUserId === target.id);
     if (existing) {
@@ -374,6 +378,7 @@ function Community({
           onPress: async () => {
             try {
               await unfollowUser(targetUser.id);
+              setSelectedFriend(prev => (prev?.id === targetUser.id ? null : prev));
               refetchFollowing();
             } catch {
               // silent
@@ -516,6 +521,7 @@ function Community({
               key={u.id}
               user={u}
               c={c}
+              onPress={() => { setOpenMenu(null); setSelectedFriend(u); }}
               rightSlot={
                 <View style={styles.followingActions}>
                   <Touchable
@@ -638,14 +644,17 @@ function Community({
 
   const headerTitle = activeChat
     ? activeChat.otherUserName
-    : t(`community.tab${view === 'connections' ? 'Connections' : 'Messages'}`);
+    : selectedFriend
+      ? t('community.profileTitle')
+      : t(`community.tab${view === 'connections' ? 'Connections' : 'Messages'}`);
 
   // Back steps out one level: an open thread → the conversation list, and the
   // messages list → the connections view (its only in-screen exit now that the
   // top tab bar is gone; the drawer/TopBar icon are the other entry points).
-  const showBack = !!activeChat || view === 'messages';
+  const showBack = !!activeChat || !!selectedFriend || view === 'messages';
   const handleBack = () => {
     if (activeChat) { setActiveChat(null); return; }
+    if (selectedFriend) { setSelectedFriend(null); return; }
     setView('connections');
   };
 
@@ -654,7 +663,8 @@ function Community({
   // Bottom submodules bar (mobile-only in the web reference) replaces the old
   // top segment control — search/following/requests now live at the foot of
   // the screen, matching the reference's per-module bottom nav pattern.
-  const showConnectionsBar = view === 'connections' && !activeChat;
+  const showConnectionsBar = view === 'connections' && !activeChat && !selectedFriend;
+  const showConnectionsTab = (tab: ConnectionsTab) => showConnectionsBar && connTab === tab;
 
   const connectionsTabs: (SubmoduleHintItem & { id: ConnectionsTab; badge?: number })[] = [
     {
@@ -694,9 +704,12 @@ function Community({
 
       {/* Content */}
       <View style={[styles.content, showConnectionsBar && { paddingBottom: submodulesBarHeight }]}>
-        {view === 'connections' && !activeChat && connTab === 'search' && renderSearchTab()}
-        {view === 'connections' && !activeChat && connTab === 'following' && renderFollowingTab()}
-        {view === 'connections' && !activeChat && connTab === 'requests' && renderRequestsTab()}
+        {showConnectionsTab('search') && renderSearchTab()}
+        {showConnectionsTab('following') && renderFollowingTab()}
+        {showConnectionsTab('requests') && renderRequestsTab()}
+        {view === 'connections' && !activeChat && selectedFriend && (
+          <FriendProfile friend={selectedFriend} onChat={() => openChatWith(selectedFriend)} />
+        )}
         {view === 'messages' && renderMessagesTab()}
       </View>
 

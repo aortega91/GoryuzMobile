@@ -1367,7 +1367,13 @@
     "messagePlaceholder": "Write a message...",
     "chatConnecting": "Connecting…",
     "chatReconnecting": "Reconnecting…",
-    "sendFailed": "Couldn’t send. Check your connection."
+    "sendFailed": "Couldn’t send. Check your connection.",
+    "profileTitle": "Profile",
+    "chat": "Chat",
+    "itemsCount_one": "{{count}} item",
+    "itemsCount_other": "{{count}} items",
+    "noItemsWithFilters": "No items found with these filters.",
+    "friendNoItems": "{{name}} has no items in this category."
   },
   "lookbook": {
     "tabVision": "My Vision",

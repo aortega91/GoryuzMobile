@@ -1367,7 +1367,13 @@
     "messagePlaceholder": "Escribe un mensaje...",
     "chatConnecting": "Conectando…",
     "chatReconnecting": "Reconectando…",
-    "sendFailed": "No se pudo enviar. Revisa tu conexión."
+    "sendFailed": "No se pudo enviar. Revisa tu conexión.",
+    "profileTitle": "Perfil",
+    "chat": "Chat",
+    "itemsCount_one": "{{count}} prenda",
+    "itemsCount_other": "{{count}} prendas",
+    "noItemsWithFilters": "No se encontraron prendas con estos filtros.",
+    "friendNoItems": "{{name}} no tiene prendas en esta categoría."
   },
   "lookbook": {
     "tabVision": "Mi Visión",
