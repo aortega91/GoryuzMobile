@@ -33,6 +33,7 @@ import {
   LightbulbIcon,
   PaletteIcon,
   PersonStandingIcon,
+  PillIcon,
   PlusIcon,
   ScissorsIcon,
   ShirtIcon,
@@ -80,6 +81,7 @@ import OutfitIdeasCreator from '../components/OutfitIdeasCreator';
 import MixCreator from '../components/MixCreator';
 import AvatarSection from '../components/AvatarSection';
 import PresetChips from '../components/PresetChips';
+import StyleLookSection from '../components/StyleLookSection';
 import ColorimetrySection from '../components/colorimetry/ColorimetrySection';
 import ColorimetryWizard from '../components/colorimetry/ColorimetryWizard';
 import LiveColorScanner, { ScanMode } from '../components/colorimetry/LiveColorScanner';
@@ -115,6 +117,7 @@ const KIND_TABS: { id: KindFilter; Icon: IconCmp; labelKey: string }[] = [
   { id: 'nails', Icon: HandIcon, labelKey: 'styles.kindNails' },
   { id: 'makeup', Icon: SmileIcon, labelKey: 'styles.kindMakeup' },
   { id: 'mix', Icon: LayersIcon, labelKey: 'styles.kindMix' },
+  { id: 'capsule', Icon: PillIcon, labelKey: 'styles.kindCapsule' },
 ];
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
@@ -182,9 +185,25 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
 
   const availableTags = useMemo(() => profile?.availableTags ?? [], [profile?.availableTags]);
   const isVip = profile?.plan === 'vip';
+  const savedSeason = (profile as { colorimetryProfile?: { season?: string } | null } | null)?.colorimetryProfile
+    ?.season;
+  /** Colour season as the user reads it; null until the colour analysis is done. */
+  const seasonBadge = profile?.colorSeason
+    ? savedSeason
+      ? seasonLabel(t, savedSeason, profile.colorSeason)
+      : profile.colorSeason
+    : null;
 
   const kindCounts = useMemo(() => {
-    const counts: Record<KindFilter, number> = { all: outfits.length, outfit: 0, hair: 0, nails: 0, makeup: 0, mix: 0 };
+    const counts: Record<KindFilter, number> = {
+      all: outfits.length,
+      outfit: 0,
+      hair: 0,
+      nails: 0,
+      makeup: 0,
+      mix: 0,
+      capsule: 0,
+    };
     outfits.forEach(o => {
       counts[o.kind] += 1;
     });
@@ -374,6 +393,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
         return;
       }
       if (outfit.kind === 'outfit' && outfit.items.length === 0) return;
+      if (outfit.kind === 'capsule') return;
       if (outfit.kind === 'mix') {
         setConfirm({ title: t('styles.tryOnAvatarAction'), message: t('styles.tryOnMixUnsupported') });
         return;
@@ -514,7 +534,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
               style={[styles.kindTab, isActive ? { borderBottomColor: s.kindTabActive } : styles.kindTabIdle]}
             >
               <View>
-                <tab.Icon size={21} color={isActive ? s.kindTabActive : s.kindTabInactive} />
+                <tab.Icon size={19} color={isActive ? s.kindTabActive : s.kindTabInactive} />
                 <View
                   style={[
                     styles.kindCount,
@@ -742,6 +762,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           { backgroundColor: s.essenceInputBackground, borderColor: s.essenceInputBorder, color: s.essenceInputText },
         ]}
       />
+      <StyleLookSection image={profile?.stylePromptImage} />
     </>)
   );
 
@@ -773,13 +794,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
   }, [saveProfile, savedDrapes]);
 
   const renderColorimetryTab = () => {
-    const savedSeason = (profile as { colorimetryProfile?: { season?: string } | null } | null)?.colorimetryProfile
-      ?.season;
-    const badge = profile?.colorSeason
-      ? savedSeason
-        ? seasonLabel(t, savedSeason, profile.colorSeason)
-        : profile.colorSeason
-      : null;
+    const badge = seasonBadge;
 
     return (
       renderScroll(<>
@@ -1122,7 +1137,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           onClose={closeSheet}
           onSave={handleDetailSave}
           onSchedule={
-            selectedOutfit.kind === 'outfit'
+            selectedOutfit.kind === 'outfit' || selectedOutfit.kind === 'capsule'
               ? () => {
                   if (!isVip) {
                     closeSheet();
@@ -1174,7 +1189,17 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           onSaved={handleCreatorSaved}
         />
       )}
-      {creator === 'ideas' && <OutfitIdeasCreator onClose={() => setCreator(null)} />}
+      {creator === 'ideas' && (
+        <OutfitIdeasCreator
+          onClose={() => setCreator(null)}
+          colorSeason={seasonBadge}
+          onViewCapsule={() => {
+            setCreator(null);
+            setActiveTab('looks');
+            setKindFilter('capsule');
+          }}
+        />
+      )}
       {creator === 'mix' && (
         <MixCreator
           outfits={outfits}
@@ -1261,18 +1286,19 @@ const styles = StyleSheet.create({
   kindRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
   kindTab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderBottomWidth: 3 },
   kindTabIdle: { borderBottomColor: 'transparent' },
+  // Sized for 7 tabs at 320pt, as zena shrank them when Cápsula arrived.
   kindCount: {
     position: 'absolute',
-    top: -7,
-    right: -11,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 9,
-    paddingHorizontal: 4,
+    top: -6,
+    right: -10,
+    minWidth: 15,
+    height: 15,
+    borderRadius: 8,
+    paddingHorizontal: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  kindCountText: { fontSize: 9, fontWeight: '700' },
+  kindCountText: { fontSize: 8, fontWeight: '700' },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterPill: {
     flexDirection: 'row',

@@ -267,6 +267,20 @@ export interface StylesTheme extends Theme {
     createIdeasBorder: string;
     createIdeasTitle: string;
     createIdeasDesc: string;
+    // "Crear ideas" colour switch + auto-save status (zena amber/emerald/gray)
+    ideasSwitchOff: string;
+    ideasSavingBackground: string;
+    ideasSavedBackground: string;
+    ideasSavedBorder: string;
+    ideasSavedText: string;
+    // "Cómo me visto" reference look card (zena accent-50/100/800)
+    styleLookBackground: string;
+    styleLookBorder: string;
+    styleLookText: string;
+    styleLookButtonBackground: string;
+    styleLookReplaceText: string;
+    styleLookReplaceBorder: string;
+    styleLookRemoveBorder: string;
 
     // Beauty questionnaire chips
     choiceBackground: string;
@@ -660,6 +674,18 @@ function buildStylesLight(palette: BrandPalette): StylesTheme {
       createIdeasBorder: '#FDE68A',
       createIdeasTitle: '#78350F',
       createIdeasDesc: '#B45309',
+      ideasSwitchOff: '#D1D5DB',
+      ideasSavingBackground: '#F9FAFB',
+      ideasSavedBackground: '#ECFDF5',
+      ideasSavedBorder: '#D1FAE5',
+      ideasSavedText: '#065F46',
+      styleLookBackground: palette.accent[50],
+      styleLookBorder: palette.accent[100],
+      styleLookText: palette.accent[800],
+      styleLookButtonBackground: commonColors.white,
+      styleLookReplaceText: palette.accent[700],
+      styleLookReplaceBorder: palette.accent[200],
+      styleLookRemoveBorder: '#FEE2E2',
 
       choiceBackground: commonColors.white,
       choiceBorder: commonColors.grayLight,
@@ -1047,6 +1073,18 @@ function buildStylesDark(palette: BrandPalette): StylesTheme {
       createIdeasBorder: 'rgba(146,64,14,0.4)',
       createIdeasTitle: '#FDE68A',
       createIdeasDesc: '#FCD34D',
+      ideasSwitchOff: '#374151',
+      ideasSavingBackground: '#1F2937',
+      ideasSavedBackground: 'rgba(6,78,59,0.2)',
+      ideasSavedBorder: 'rgba(6,95,70,0.4)',
+      ideasSavedText: '#A7F3D0',
+      styleLookBackground: `${palette.accent[950]}4D`,
+      styleLookBorder: `${palette.accent[900]}80`,
+      styleLookText: palette.accent[200],
+      styleLookButtonBackground: commonColors.darkCard,
+      styleLookReplaceText: accentDefault,
+      styleLookReplaceBorder: palette.accent[800],
+      styleLookRemoveBorder: 'rgba(127,29,29,0.5)',
 
       choiceBackground: commonColors.darkSurface,
       choiceBorder: commonColors.darkBorder,

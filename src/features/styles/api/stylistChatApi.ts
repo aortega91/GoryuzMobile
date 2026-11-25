@@ -68,8 +68,9 @@ export async function sendStylistMessage(params: {
           name: profile.alias || profile.name,
           handle: profile.nickname || undefined,
           gender: profile.gender ?? undefined,
+          // The look image is read from the DB server-side and attached to
+          // every message; sending it would only bloat the body.
           stylePrompt: profile.stylePrompt ?? undefined,
-          stylePromptImage: profile.stylePromptImage ?? undefined,
         }
       : undefined,
     location: location ?? undefined,

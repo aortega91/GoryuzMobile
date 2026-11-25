@@ -95,12 +95,15 @@ export function generateOutfitIdeas(params: {
   occasion: string;
   count: number;
   reference?: Base64Image | null;
+  /** The server reads the palette itself; this only says whether to use it. */
+  useColorAnalysis?: boolean;
 }): Promise<{ images: string[]; requested: number }> {
   return apiPost('/gemini/outfit-ideas', {
     occasion: params.occasion,
     count: params.count,
     imageBase64: params.reference?.base64,
     mimeType: params.reference?.mimeType,
+    useColorAnalysis: params.useColorAnalysis,
   });
 }
 

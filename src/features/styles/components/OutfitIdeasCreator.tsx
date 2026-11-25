@@ -7,6 +7,7 @@ import {
   ScrollView,
   Share,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -16,78 +17,142 @@ import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import Touchable from '@components/Touchable';
+import PermissionModal from '@components/PermissionModal';
 import useStylesTheme from '@hooks/useStylesTheme';
 import useCameraPermission from '@hooks/useCameraPermission';
 import {
-  AlertCircleIcon,
   ArrowLeftIcon,
+  ArrowRightIcon,
   CameraIcon,
+  CircleCheckIcon,
   CloseIcon,
   GemIcon,
   LightbulbIcon,
+  PaletteIcon,
   Share2Icon,
   SparklesIcon,
 } from '@assets/icons';
+import { ApiError } from '@api/client';
 import { loadProfile } from '@features/home/profileSlice';
+import { Occasion } from '@features/schedule/types';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { Base64Image, asDataUrl, generateOutfitIdeas } from '../api/stylesGenerateApi';
+import { capsuleIdeaNames } from '../api/stylesApi';
+import { saveIdeasToCapsule } from '../stylesSlice';
+import { OCCASIONS, occasionLabelKey } from './outfitCreator/OccasionSheet';
+import PhotoSourceSheet, { PhotoSource } from './PhotoSourceSheet';
 
 interface Props {
   onClose: () => void;
+  /** Closes the creator and opens Atuendos › Cápsula. */
+  onViewCapsule: () => void;
+  /** Colour season label from the user's analysis; without it the switch stays off. */
+  colorSeason?: string | null;
 }
 
 /** Cap agreed with the per-idea charge in zena's middleware. */
 const COUNTS = [1, 2, 3, 4] as const;
 /** zena GEM_COSTS.outfitIdea — charged per idea. */
-const IDEA_GEM_COST = 5;
+const IDEA_GEM_COST = 10;
+/** zena compresses the reference to its PREMIUM tier (1280px). */
+const REFERENCE_PICK_OPTIONS = { maxWidth: 1280, maxHeight: 1280, quality: 0.8 } as const;
 
 /**
  * "Crear ideas" — outfits invented for an occasion, deliberately not limited
- * to the closet (port of zena OutfitIdeasModal). Ideas are inspiration and are
- * not saved to Styles; the user shares the ones they like.
+ * to the closet (port of zena OutfitIdeasModal). Every idea is saved on its
+ * own into Atuendos › Cápsula, under the chosen category: they're already
+ * paid for and used to be lost on close. The colour analysis, when on, makes
+ * the server take the colours from the user's palette.
  */
-function OutfitIdeasCreator({ onClose }: Props) {
+function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
   const dispatch = useDispatch<AppDispatch>();
-  const { openGallery } = useCameraPermission();
+  const { openCamera, openGallery, blockedPermission, handleOpenSettings, dismissPermissionModal } =
+    useCameraPermission();
 
+  const hasColorAnalysis = !!colorSeason;
   const [occasion, setOccasion] = useState('');
+  const [capsuleCategory, setCapsuleCategory] = useState<Occasion>('casual');
+  const [useColorAnalysis, setUseColorAnalysis] = useState(hasColorAnalysis);
   const [count, setCount] = useState<number>(2);
   const [reference, setReference] = useState<Base64Image | null>(null);
+  const [pickingPhoto, setPickingPhoto] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedCount, setSavedCount] = useState<number | null>(null);
+  /** Category the shown results were saved under (the pill may change after). */
+  const [savedCategory, setSavedCategory] = useState<Occasion>('casual');
 
+  const busy = isGenerating || isSaving;
   const totalCost = IDEA_GEM_COST * count;
-  const canGenerate = occasion.trim().length > 0 && !isGenerating;
+  const canGenerate = occasion.trim().length > 0 && !busy;
 
-  const handlePickReference = async () => {
-    const res = await openGallery();
+  const handlePickReference = async (source: PhotoSource) => {
+    const res =
+      source === 'camera' ? await openCamera(REFERENCE_PICK_OPTIONS) : await openGallery(REFERENCE_PICK_OPTIONS);
     if (res.status !== 'success') return;
     const asset = res.response.assets?.[0];
     if (asset?.base64 && asset.type) setReference({ base64: asset.base64, mimeType: asset.type });
   };
 
+  const saveIdeas = async (generated: string[], prompt: string, category: Occasion) => {
+    setIsSaving(true);
+    setSavedCategory(category);
+    try {
+      const names = capsuleIdeaNames(prompt, generated.length);
+      const result = await dispatch(
+        saveIdeasToCapsule({
+          ideas: generated.map((imageData, i) => ({ imageData, name: names[i] })),
+          prompt,
+          category,
+        }),
+      ).unwrap();
+      setSavedCount(result.saved);
+    } catch (err) {
+      logError(err instanceof Error ? err : new Error(String(err)), 'OutfitIdeasCreator.save');
+      setSavedCount(0);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleGenerate = async () => {
     if (!canGenerate) return;
+    const prompt = occasion.trim();
     setIsGenerating(true);
     setError(null);
+    setSavedCount(null);
+    let generated: string[] = [];
     try {
-      const result = await generateOutfitIdeas({ occasion: occasion.trim(), count, reference });
-      setImages(result.images.map(b => asDataUrl(b)));
+      const result = await generateOutfitIdeas({
+        occasion: prompt,
+        count,
+        reference,
+        useColorAnalysis: hasColorAnalysis && useColorAnalysis,
+      });
+      generated = result.images.map(b => asDataUrl(b));
+      setImages(generated);
       dispatch(loadProfile());
       // Fewer ideas than requested means some failed — say so.
       if (result.images.length < result.requested) {
         setError(t('styles.ideasPartial', { got: result.images.length, requested: result.requested }));
       }
     } catch (err) {
-      logError(err instanceof Error ? err : new Error(String(err)), 'OutfitIdeasCreator.generate');
-      setError(t('styles.ideasError'));
+      const code = err instanceof ApiError ? (err.body as { error?: string } | undefined)?.error : undefined;
+      if (code === 'Insufficient tokens') {
+        setError(t('styles.ideasInsufficient'));
+      } else {
+        logError(err instanceof Error ? err : new Error(String(err)), 'OutfitIdeasCreator.generate');
+        setError(t('styles.ideasError'));
+      }
     } finally {
       setIsGenerating(false);
     }
+    if (generated.length > 0) await saveIdeas(generated, prompt, capsuleCategory);
   };
 
   const handleShare = async (src: string) => {
@@ -100,13 +165,14 @@ function OutfitIdeasCreator({ onClose }: Props) {
     }
   };
 
-  const disabledStyle = isGenerating && styles.disabled;
+  const disabledStyle = busy && styles.disabled;
+  const colorOn = hasColorAnalysis && useColorAnalysis;
 
   return (
-    <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={isGenerating ? undefined : onClose}>
+    <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={busy ? undefined : onClose}>
       <SafeAreaView style={[styles.root, { backgroundColor: s.background }]} edges={['top', 'bottom']}>
         <View style={[styles.header, { borderBottomColor: s.modalBorder }]}>
-          <Touchable onPress={onClose} disabled={isGenerating} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} borderRadius={20}>
+          <Touchable onPress={onClose} disabled={busy} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} borderRadius={20}>
             <ArrowLeftIcon size={22} color={s.headerTitle} />
           </Touchable>
           <LightbulbIcon size={20} color={s.toneIdeas} />
@@ -126,7 +192,7 @@ function OutfitIdeasCreator({ onClose }: Props) {
               onChangeText={setOccasion}
               multiline
               maxLength={500}
-              editable={!isGenerating}
+              editable={!busy}
               textAlignVertical="top"
               placeholder={t('styles.ideasOccasionPlaceholder')}
               placeholderTextColor={s.creatorInputPlaceholder}
@@ -139,6 +205,57 @@ function OutfitIdeasCreator({ onClose }: Props) {
           </View>
 
           <View style={styles.block}>
+            <Text style={[styles.label, { color: s.modalTitle }]}>{t('styles.ideasCapsuleLabel')}</Text>
+            <Text style={[styles.hint, { color: s.modalSubtitle }]}>{t('styles.ideasCapsuleHint')}</Text>
+            <View style={styles.pillRow}>
+              {OCCASIONS.map(option => {
+                const isOn = capsuleCategory === option;
+                return (
+                  <Touchable
+                    key={option}
+                    onPress={() => setCapsuleCategory(option)}
+                    disabled={busy}
+                    borderRadius={16}
+                    style={[
+                      styles.pill,
+                      isOn
+                        ? { backgroundColor: s.toneIdeas, borderColor: s.toneIdeas }
+                        : { backgroundColor: s.choiceBackground, borderColor: s.choiceBorder },
+                      disabledStyle,
+                    ]}
+                  >
+                    <Text style={[styles.pillText, { color: isOn ? s.toneOnColor : s.choiceText }]}>
+                      {t(occasionLabelKey(option))}
+                    </Text>
+                  </Touchable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={[styles.colorRow, { borderColor: s.choiceBorder }, disabledStyle]}>
+            <PaletteIcon size={18} color={s.toneIdeas} />
+            <View style={styles.colorText}>
+              <Text style={[styles.colorTitle, { color: s.modalTitle }]}>{t('styles.ideasUseColorAnalysis')}</Text>
+              <Text style={[styles.hint, { color: s.modalSubtitle }]}>
+                {hasColorAnalysis
+                  ? t('styles.ideasColorAnalysisSeason', { season: colorSeason })
+                  : t('styles.ideasColorAnalysisMissing')}
+              </Text>
+            </View>
+            <Switch
+              value={colorOn}
+              disabled={!hasColorAnalysis || busy}
+              onValueChange={setUseColorAnalysis}
+              trackColor={{ false: s.ideasSwitchOff, true: s.toneIdeas }}
+              thumbColor={s.toneOnColor}
+              ios_backgroundColor={s.ideasSwitchOff}
+              accessibilityLabel={t('styles.ideasUseColorAnalysis')}
+              style={!hasColorAnalysis && styles.switchUnavailable}
+            />
+          </View>
+
+          <View style={styles.block}>
             <Text style={[styles.label, { color: s.modalTitle }]}>{t('styles.ideasCountLabel')}</Text>
             <View style={styles.countRow}>
               {COUNTS.map(n => {
@@ -147,7 +264,7 @@ function OutfitIdeasCreator({ onClose }: Props) {
                   <Touchable
                     key={n}
                     onPress={() => setCount(n)}
-                    disabled={isGenerating}
+                    disabled={busy}
                     borderRadius={12}
                     style={[
                       styles.countBtn,
@@ -172,7 +289,7 @@ function OutfitIdeasCreator({ onClose }: Props) {
                 <Text style={[styles.refReadyText, { color: s.createIdeasTitle }]}>{t('styles.ideasReferenceReady')}</Text>
                 <Touchable
                   onPress={() => setReference(null)}
-                  disabled={isGenerating}
+                  disabled={busy}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   borderRadius={12}
                   accessibilityLabel={t('styles.essenceRemoveImage')}
@@ -182,8 +299,8 @@ function OutfitIdeasCreator({ onClose }: Props) {
               </View>
             ) : (
               <Touchable
-                onPress={handlePickReference}
-                disabled={isGenerating}
+                onPress={() => setPickingPhoto(true)}
+                disabled={busy}
                 borderRadius={12}
                 style={[styles.refAdd, { borderColor: s.modalBorder }, disabledStyle]}
               >
@@ -200,10 +317,37 @@ function OutfitIdeasCreator({ onClose }: Props) {
 
           {images.length > 0 && (
             <View style={styles.block}>
-              <View style={[styles.disclaimer, { backgroundColor: s.createIdeasBackground, borderColor: s.createIdeasBorder }]}>
-                <AlertCircleIcon size={14} color={s.createIdeasTitle} />
-                <Text style={[styles.disclaimerText, { color: s.createIdeasTitle }]}>{t('styles.ideasNotSavedDisclaimer')}</Text>
-              </View>
+              {isSaving ? (
+                <View style={[styles.status, { backgroundColor: s.ideasSavingBackground }]}>
+                  <ActivityIndicator size="small" color={s.modalSubtitle} />
+                  <Text style={[styles.statusText, { color: s.modalSubtitle }]}>{t('styles.ideasSaving')}</Text>
+                </View>
+              ) : savedCount !== null && savedCount > 0 ? (
+                <View
+                  style={[styles.status, styles.statusBordered, { backgroundColor: s.ideasSavedBackground, borderColor: s.ideasSavedBorder }]}
+                >
+                  <CircleCheckIcon size={14} color={s.ideasSavedText} />
+                  <Text style={[styles.statusText, { color: s.ideasSavedText }]}>
+                    {t('styles.ideasSavedInCapsule', {
+                      count: savedCount,
+                      category: t(occasionLabelKey(savedCategory)),
+                    })}
+                  </Text>
+                  <Touchable
+                    onPress={onViewCapsule}
+                    borderRadius={8}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    style={styles.viewCapsule}
+                  >
+                    <Text style={[styles.viewCapsuleText, { color: s.ideasSavedText }]}>{t('styles.ideasViewCapsule')}</Text>
+                    <ArrowRightIcon size={12} color={s.ideasSavedText} />
+                  </Touchable>
+                </View>
+              ) : savedCount === 0 ? (
+                <Text style={[styles.error, { color: s.actionDangerText, backgroundColor: s.buttonDanger }]}>
+                  {t('styles.ideasSaveFailed')}
+                </Text>
+              ) : null}
               <View style={styles.grid}>
                 {images.map((src, i) => (
                   // eslint-disable-next-line react/no-array-index-key
@@ -231,10 +375,12 @@ function OutfitIdeasCreator({ onClose }: Props) {
             borderRadius={16}
             style={[styles.generateBtn, { backgroundColor: s.toneIdeas }, !canGenerate && styles.disabled]}
           >
-            {isGenerating ? (
+            {busy ? (
               <>
                 <ActivityIndicator color={s.toneOnColor} size="small" />
-                <Text style={[styles.generateText, { color: s.toneOnColor }]}>{t('styles.ideasGenerating')}</Text>
+                <Text style={[styles.generateText, { color: s.toneOnColor }]}>
+                  {isGenerating ? t('styles.ideasGenerating') : t('styles.ideasSaving')}
+                </Text>
               </>
             ) : (
               <>
@@ -249,6 +395,22 @@ function OutfitIdeasCreator({ onClose }: Props) {
           </Touchable>
         </View>
       </SafeAreaView>
+
+      {pickingPhoto && (
+        <PhotoSourceSheet
+          title={t('styles.ideasReferenceLabel')}
+          hint={t('styles.ideasReferenceHint')}
+          onSelect={handlePickReference}
+          onClose={() => setPickingPhoto(false)}
+        />
+      )}
+      {blockedPermission && (
+        <PermissionModal
+          type={blockedPermission}
+          onOpenSettings={handleOpenSettings}
+          onDismiss={dismissPermissionModal}
+        />
+      )}
     </Modal>
   );
 }
@@ -288,8 +450,18 @@ const styles = StyleSheet.create({
   },
   refAddText: { fontSize: 14, fontWeight: '600' },
   error: { fontSize: 13, padding: 12, borderRadius: 12, overflow: 'hidden' },
-  disclaimer: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1 },
-  disclaimerText: { flex: 1, fontSize: 12, lineHeight: 16 },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1 },
+  pillText: { fontSize: 12, fontWeight: '700' },
+  colorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
+  colorText: { flex: 1, gap: 2 },
+  colorTitle: { fontSize: 14, fontWeight: '700' },
+  switchUnavailable: { opacity: 0.4 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12 },
+  statusBordered: { borderWidth: 1 },
+  statusText: { flex: 1, fontSize: 12, lineHeight: 16 },
+  viewCapsule: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  viewCapsuleText: { fontSize: 12, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridCell: { width: '47%', gap: 6 },
   ideaImage: { width: '100%', aspectRatio: 9 / 16, borderRadius: 12, borderWidth: 1 },

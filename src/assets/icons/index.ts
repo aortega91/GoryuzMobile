@@ -111,3 +111,4 @@ export { default as NailShapeIcon } from './NailShapeIcon';
 export { default as DollarSignIcon } from './DollarSignIcon';
 export { default as InfoIcon } from './InfoIcon';
 export { default as CircleCheckIcon } from './CircleCheckIcon';
+export { default as PillIcon } from './PillIcon';

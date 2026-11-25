@@ -72,9 +72,12 @@ function ScheduleOutfitSheet({
               <Text style={[styles.outfitName, { color: s.modalTitle }]} numberOfLines={1}>
                 {outfit.name}
               </Text>
-              <Text style={[styles.outfitItems, { color: s.modalSubtitle }]}>
-                {t('styles.itemCount', { count: outfit.items.length })}
-              </Text>
+              {/* Capsule ideas are a single image with no garments behind them */}
+              {outfit.items.length > 0 && (
+                <Text style={[styles.outfitItems, { color: s.modalSubtitle }]}>
+                  {t('styles.itemCount', { count: outfit.items.length })}
+                </Text>
+              )}
             </View>
           </View>
 

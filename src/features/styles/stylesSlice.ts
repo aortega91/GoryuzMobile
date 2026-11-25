@@ -2,12 +2,14 @@ import { createSlice, createAsyncThunk, type PayloadAction } from '@reduxjs/tool
 import { logError } from '@utilities/crashlytics';
 import { ClothingItem } from '@features/collection/types';
 import { fetchCollection } from '@features/collection/api/collectionApi';
+import { Occasion } from '@features/schedule/types';
 import { Outfit } from './types';
 import {
   fetchOutfits,
   createOutfit,
   updateOutfit,
   deleteOutfit,
+  saveCapsuleIdeas,
   CreateOutfitParams,
   OutfitPatch,
 } from './api/stylesApi';
@@ -53,6 +55,13 @@ export const loadClosetItems = createAsyncThunk('styles/loadClosetItems', async 
 export const addOutfit = createAsyncThunk(
   'styles/addOutfit',
   async (params: CreateOutfitParams) => createOutfit(params),
+);
+
+/** Saves generated ideas as capsule outfits; resolves to how many were saved. */
+export const saveIdeasToCapsule = createAsyncThunk(
+  'styles/saveIdeasToCapsule',
+  async (params: { ideas: { imageData: string; name: string }[]; prompt: string; category: Occasion }) =>
+    saveCapsuleIdeas(params.ideas, params.prompt, params.category),
 );
 
 /** PUT /outfits/:id — name, rating, tags, preview image and tech sheet all persist server-side. */
@@ -136,6 +145,10 @@ const stylesSlice = createSlice({
           'styles/addOutfit',
         );
       });
+
+    builder.addCase(saveIdeasToCapsule.fulfilled, (state, action) => {
+      if (action.payload.outfits) state.outfits = action.payload.outfits;
+    });
 
     builder
       .addCase(editOutfit.fulfilled, (state, action) => {

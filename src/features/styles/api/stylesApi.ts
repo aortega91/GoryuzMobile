@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPut, apiDelete } from '@api/client';
+import { Occasion } from '@features/schedule/types';
 import { Outfit, OutfitKind, TechSheet } from '../types';
 
 type RawOutfit = Partial<Outfit> & {
@@ -21,6 +22,7 @@ function normalise(raw: RawOutfit): Outfit {
     kind: raw.kind ?? 'outfit',
     designPrompt: raw.designPrompt ?? null,
     techSheet: raw.techSheet ?? null,
+    capsuleCategory: raw.capsuleCategory ?? null,
   };
 }
 
@@ -38,10 +40,12 @@ export interface CreateOutfitParams {
   source?: 'manual' | 'ai';
   designPrompt?: string;
   techSheet?: TechSheet | null;
+  /** Only stored by the backend when kind is 'capsule' */
+  capsuleCategory?: Occasion;
 }
 
-export async function createOutfit(params: CreateOutfitParams): Promise<Outfit> {
-  const { id } = await apiPost<{ id: string }>('/outfits', {
+function postOutfit(params: CreateOutfitParams): Promise<{ id: string }> {
+  return apiPost<{ id: string }>('/outfits', {
     name: params.name,
     items: params.itemIds.map(itemId => ({ id: itemId })),
     imageData: params.imageData,
@@ -49,11 +53,60 @@ export async function createOutfit(params: CreateOutfitParams): Promise<Outfit> 
     source: params.source,
     designPrompt: params.designPrompt,
     techSheet: params.techSheet,
+    capsuleCategory: params.capsuleCategory,
   });
+}
+
+export async function createOutfit(params: CreateOutfitParams): Promise<Outfit> {
+  const { id } = await postOutfit(params);
   const all = await fetchOutfits();
   const created = all.find(o => o.id === id);
   if (!created) throw new Error('Created outfit not found after fetch');
   return created;
+}
+
+/** Name of each saved idea: the first line of the prompt, numbered when several (zena). */
+export function capsuleIdeaNames(prompt: string, total: number): string[] {
+  const base = prompt.split('\n')[0].slice(0, 40).trim();
+  return Array.from({ length: total }, (_, i) => (total > 1 ? `${base} ${i + 1}` : base));
+}
+
+/**
+ * Saves "Crear ideas" results into Atuendos › Cápsula (zena handleSaveIdeas).
+ * One at a time: each is a multi-MB upload to R2 and the grid keeps the ideas'
+ * order. A failed idea doesn't stop the rest. The list is fetched once at the
+ * end instead of after every idea.
+ */
+export async function saveCapsuleIdeas(
+  ideas: { imageData: string; name: string }[],
+  prompt: string,
+  category: Occasion,
+): Promise<{ saved: number; outfits: Outfit[] | null }> {
+  const saved = await ideas.reduce<Promise<number>>(
+    (prev, idea) =>
+      prev.then(n =>
+        postOutfit({
+          name: idea.name,
+          itemIds: [],
+          imageData: idea.imageData,
+          kind: 'capsule',
+          source: 'ai',
+          designPrompt: prompt,
+          capsuleCategory: category,
+        }).then(
+          () => n + 1,
+          // Already logged to Crashlytics by apiRequest; keep saving the others.
+          () => n,
+        ),
+      ),
+    Promise.resolve(0),
+  );
+  if (saved === 0) return { saved, outfits: null };
+  try {
+    return { saved, outfits: await fetchOutfits() };
+  } catch {
+    return { saved, outfits: null };
+  }
 }
 
 export interface OutfitPatch {

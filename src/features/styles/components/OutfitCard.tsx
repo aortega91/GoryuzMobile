@@ -57,7 +57,11 @@ function OutfitCard({
 }: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
+  // A capsule is a whole look like an outfit: it gets scheduled, has no salon
+  // tech sheet, and never dresses the avatar (no garments or design to apply).
+  // It carries no closet items either, so no items count.
   const isDesign = outfit.kind !== 'outfit';
+  const isWearable = outfit.kind === 'outfit' || outfit.kind === 'capsule';
   const isBeauty = outfit.kind === 'hair' || outfit.kind === 'nails' || outfit.kind === 'makeup';
   const items = outfit.items.slice(0, 4);
 
@@ -185,7 +189,7 @@ function OutfitCard({
             >
               <FileTextIcon size={15} color={s.toneTechSheet} />
             </Touchable>
-          ) : outfit.kind === 'outfit' ? (
+          ) : isWearable ? (
             <Touchable
               onPress={onSchedule}
               borderRadius={8}
@@ -199,6 +203,7 @@ function OutfitCard({
               )}
             </Touchable>
           ) : null}
+          {outfit.kind !== 'capsule' && (
           <Touchable
             onPress={onTryOn}
             disabled={isDressing}
@@ -212,6 +217,7 @@ function OutfitCard({
               <FramePersonIcon size={15} color={s.toneTechSheet} />
             )}
           </Touchable>
+          )}
           <Touchable onPress={onDelete} borderRadius={8} accessibilityLabel={t('styles.actionDelete')} style={styles.action}>
             <TrashIcon size={15} color={s.actionDangerText} />
           </Touchable>
