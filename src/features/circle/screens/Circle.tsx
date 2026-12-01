@@ -10,7 +10,7 @@ import { ClipboardCheckIcon, TicketIcon, UsersIcon, WalletIcon } from '@assets/i
 import { AppDispatch, RootState } from '@utilities/store';
 
 import { loadCircle } from '../circleSlice';
-import { AmbassadorSelf } from '../types';
+import CodeTab from '../components/CodeTab';
 
 type CircleTab = 'code' | 'compliance' | 'users' | 'wallet';
 
@@ -23,11 +23,6 @@ const TABS: { id: CircleTab; labelKey: string; Icon: typeof TicketIcon }[] = [
 
 const BOTTOM_TAB_HEIGHT = 56;
 const SCREEN_PADDING = 16;
-
-/** Renders one tab's body; filled in as each tab is ported. */
-type TabRenderer = (data: AmbassadorSelf) => React.ReactNode;
-
-const TAB_BODIES: Partial<Record<CircleTab, TabRenderer>> = {};
 
 /**
  * Círculo GORYUZ — zena `CircleView` at phone width: title + description,
@@ -75,8 +70,6 @@ function Circle() {
     );
   }
 
-  const renderBody = TAB_BODIES[activeTab];
-
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
       <ScrollView
@@ -94,7 +87,7 @@ function Circle() {
           </Text>
         </View>
 
-        {renderBody?.(data)}
+        {activeTab === 'code' && <CodeTab data={data} />}
       </ScrollView>
 
       {/* Bottom submodules bar — zena's mobile nav */}

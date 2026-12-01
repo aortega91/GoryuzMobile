@@ -65,6 +65,15 @@ export interface CircleTheme extends Theme {
     modalBackground: string;
     signaturePadBackground: string;
     signatureInk: string;
+
+    // Código tab — zena's solid accent card (`bg-accent-600 dark:bg-accent-800`)
+    codeCardBackground: string;
+    codeCardText: string;
+    codeCardTextSoft: string;
+    codeCardButton: string;
+    codeCardLinkRow: string;
+    codeCardShareBackground: string;
+    codeCardShareIcon: string;
   };
 }
 
@@ -132,6 +141,14 @@ function buildCircleLight(palette: BrandPalette): CircleTheme {
       modalBackground: commonColors.white,
       signaturePadBackground: commonColors.white,
       signatureInk: g[900],
+
+      codeCardBackground: accent600,
+      codeCardText: commonColors.white,
+      codeCardTextSoft: withAlpha(commonColors.white, 0.7),
+      codeCardButton: withAlpha(commonColors.white, 0.15),
+      codeCardLinkRow: withAlpha(commonColors.white, 0.1),
+      codeCardShareBackground: commonColors.white,
+      codeCardShareIcon: palette.accent[700],
     },
   };
 }
@@ -201,6 +218,14 @@ function buildCircleDark(palette: BrandPalette): CircleTheme {
       // The pad stays white in dark mode too (zena): ink must read on paper.
       signaturePadBackground: commonColors.white,
       signatureInk: g[900],
+
+      codeCardBackground: palette.accent[800],
+      codeCardText: commonColors.white,
+      codeCardTextSoft: withAlpha(commonColors.white, 0.7),
+      codeCardButton: withAlpha(commonColors.white, 0.15),
+      codeCardLinkRow: withAlpha(commonColors.white, 0.1),
+      codeCardShareBackground: commonColors.white,
+      codeCardShareIcon: palette.accent[700],
     },
   };
 }
