@@ -13,6 +13,7 @@ import { updateAmbassadorSelf } from '../api/circleApi';
 import { loadCircle } from '../circleSlice';
 import { AmbassadorSelf, EditableField } from '../types';
 import { Section, Tile, circleStyles, useCircleFormat } from './CirclePieces';
+import ContractCard from './ContractCard';
 
 /** Fields the ambassador may fill in themself while they are empty. */
 const EDITABLE_FIELDS: {
@@ -30,12 +31,10 @@ const COPIED_MS = 2000;
 
 interface Props {
   data: AmbassadorSelf;
-  /** The contract card — sub-task 7; placed between the code and the stats as in zena */
-  contractCard?: React.ReactNode;
 }
 
 /** Código — zena `CodeTab`: code + link card, contract, stats and "Tus datos". */
-function CodeTab({ data, contractCard }: Props) {
+function CodeTab({ data }: Props) {
   const { t, date } = useCircleFormat();
   const c = useCircleTheme().circle;
   const dispatch = useDispatch<AppDispatch>();
@@ -143,7 +142,7 @@ function CodeTab({ data, contractCard }: Props) {
         </View>
       </View>
 
-      {contractCard}
+      <ContractCard data={data} />
 
       <Section title={data.name}>
         <Text style={[styles.joined, { color: c.textSecondary }]}>
