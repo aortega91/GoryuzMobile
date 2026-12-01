@@ -24,9 +24,16 @@ tags: [any-account, capsule, spends-gems]
 - assertVisible:
     id: "ideas.generate"
     enabled: false
+# Generating + saving can take minutes. Done = the button reads "Crear otras"
+# again; the save status sits below the form, so scroll to it.
 - extendedWaitUntil:
-    visible: { id: "ideas.status.saved" }
-    timeout: 180000
+    visible:
+      text: "(Crear otras|Create others|Criar outras)"
+      childOf: { id: "ideas.generate" }
+    timeout: 300000
+- scrollUntilVisible:
+    element: { id: "ideas.status.saved" }
+    direction: DOWN
 - assertVisible:
     text: ".*(Cápsula|Capsule) › (Trabajo|Work).*"
 - tapOn: { id: "ideas.viewCapsule" }
