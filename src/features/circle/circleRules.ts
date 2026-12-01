@@ -3,7 +3,7 @@
  * `src/lib/ambassadors.ts` (preview @65f4a70) the end-user module needs.
  * Keep in sync with zena when it changes them.
  */
-import { Wallet } from './types';
+import { AmbassadorMonth, AmbassadorRules, ReferredUserView, Wallet } from './types';
 
 /** zena's `LOCALES`: money and months are shown in Mexican Spanish by default. */
 export function circleLocale(language: string | undefined): string {
@@ -78,3 +78,40 @@ export const isValidRfc = (raw: string) =>
 /** `•••• 1234` */
 export const maskClabe = (clabe: string | null | undefined) =>
   clabe ? `•••• ${clabe.slice(-4)}` : null;
+
+// ─── Month cards (zena CircleView) ───────────────────────────────────────────
+
+/** Where a month's tier bonus stands. It is earned on its own, no approval. */
+export function tierBonusStatusKey(month: AmbassadorMonth): string {
+  if (month.tierBonusEarned) return 'circle.bonusEarned';
+  if (month.closed) return 'circle.bonusLost';
+  if (month.tasksMet) return 'circle.bonusOnTrack';
+  return 'circle.bonusNeedsTasks';
+}
+
+/**
+ * What a month adds up to. What's already credited counts for sure; the
+ * current month's tier bonus only while its tasks are met (else it wouldn't
+ * be earned).
+ */
+export function monthEarnings(month: AmbassadorMonth): { tierCents: number; totalCents: number } {
+  const tierCents =
+    month.tierBonusEarned || (!month.closed && month.tier && month.tasksMet) ? month.tierBonusCents : 0;
+  return { tierCents, totalCents: month.commissionCents + month.retentionCents + tierCents };
+}
+
+/** Active subscribers within two months of the retention bonus month. */
+export function upcomingRetention(users: ReferredUserView[], rules: AmbassadorRules): number {
+  return users.filter(
+    user =>
+      user.active &&
+      user.joinMonth &&
+      user.tenureMonths < rules.retentionBonusMonth &&
+      user.tenureMonths >= rules.retentionBonusMonth - 2,
+  ).length;
+}
+
+/** The current month (newest, still open) is the only one that takes evidences. */
+export function isCurrentMonth(month: AmbassadorMonth, months: AmbassadorMonth[]): boolean {
+  return month.month === months[0]?.month && !month.closed;
+}
