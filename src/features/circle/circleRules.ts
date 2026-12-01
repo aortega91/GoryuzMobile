@@ -3,7 +3,13 @@
  * `src/lib/ambassadors.ts` (preview @65f4a70) the end-user module needs.
  * Keep in sync with zena when it changes them.
  */
-import { AmbassadorMonth, AmbassadorRules, ReferredUserView, Wallet } from './types';
+import {
+  AmbassadorMonth,
+  AmbassadorRules,
+  LedgerEntryView,
+  ReferredUserView,
+  Wallet,
+} from './types';
 
 /** zena's `LOCALES`: money and months are shown in Mexican Spanish by default. */
 export function circleLocale(language: string | undefined): string {
@@ -114,4 +120,43 @@ export function upcomingRetention(users: ReferredUserView[], rules: AmbassadorRu
 /** The current month (newest, still open) is the only one that takes evidences. */
 export function isCurrentMonth(month: AmbassadorMonth, months: AmbassadorMonth[]): boolean {
   return month.month === months[0]?.month && !month.closed;
+}
+
+// ─── Billetera ───────────────────────────────────────────────────────────────
+
+/** `012 180 00011835971 9` — groups that read and dictate well (zena BankSheet). */
+export const formatClabe = (digits: string) =>
+  [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6, 17), digits.slice(17)]
+    .filter(Boolean)
+    .join(' ');
+
+/** zena BankSheet's live checks: what the form shows and whether it can save. */
+export function bankFormState(input: { holder: string; clabe: string; bankName: string; rfc: string }) {
+  const digits = normalizeClabe(input.clabe);
+  const complete = digits.length === 18;
+  const clabeOk = complete && isValidClabe(digits);
+  const detectedBank = digits.length >= 3 ? bankFromClabe(digits) : null;
+  const rfcOk = !input.rfc.trim() || isValidRfc(input.rfc);
+  const ready =
+    input.holder.trim().length >= 5 && clabeOk && rfcOk && (!!detectedBank || !!input.bankName.trim());
+  return { digits, complete, clabeOk, detectedBank, rfcOk, ready, missingDigits: 18 - digits.length };
+}
+
+/**
+ * zena WalletTab lists: earnings (everything but payouts, reversed shown
+ * but not summed) and payouts (active only, stored negative), each filtered
+ * by month (`all` = every month).
+ */
+export function walletLists(ledger: LedgerEntryView[], earningsMonth: string, payoutsMonth: string) {
+  const ofMonth = (selected: string) => (entry: LedgerEntryView) =>
+    selected === 'all' || entry.month === selected;
+  const earnings = ledger.filter(entry => entry.kind !== 'payout' && ofMonth(earningsMonth)(entry));
+  const payouts = ledger.filter(
+    entry => entry.kind === 'payout' && entry.status === 'active' && ofMonth(payoutsMonth)(entry),
+  );
+  const earningsTotal = earnings
+    .filter(entry => entry.status === 'active')
+    .reduce((sum, entry) => sum + entry.amountCents, 0);
+  const payoutsTotal = payouts.reduce((sum, entry) => sum - entry.amountCents, 0);
+  return { earnings, payouts, earningsTotal, payoutsTotal };
 }
