@@ -23,6 +23,7 @@ import stylesReducer from '@features/styles/stylesSlice';
 import discoverReducer from '@features/discover/discoverSlice';
 import notificationsReducer from '@features/notifications/notificationsSlice';
 import deepLinkReducer from '@features/notifications/deepLinkSlice';
+import circleReducer from '@features/circle/circleSlice';
 import onboardingReducer from './onboardingSlice';
 import appThemeReducer from './appThemeSlice';
 import locationReducer from './locationSlice';
@@ -81,7 +82,7 @@ const rootPersistConfig = {
   // deepLink is transient (consumed once by Home on the same launch that received it)
   // onboarding persists (not blacklisted) so each feature's welcome dialog only shows once
   // closetIngest persists so a dismissed failed-upload banner stays dismissed
-  blacklist: ['session', 'profile', 'collection', 'schedule', 'styles', 'discover', 'deepLink'],
+  blacklist: ['session', 'profile', 'collection', 'schedule', 'styles', 'discover', 'deepLink', 'circle'],
   transforms: [locationTransform],
 };
 
@@ -100,6 +101,7 @@ const rootReducer = combineReducers({
   onboarding: onboardingReducer,
   appTheme: appThemeReducer,
   location: locationReducer,
+  circle: circleReducer,
 });
 
 const persistedReducer = persistReducer(rootPersistConfig, rootReducer);

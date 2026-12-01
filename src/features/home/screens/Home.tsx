@@ -58,6 +58,7 @@ import { clearPendingDeepLink } from '@features/notifications/deepLinkSlice';
 import { loadEvents } from '@features/schedule/scheduleSlice';
 import { loadCollection } from '@features/collection/collectionSlice';
 import { logError } from '@utilities/crashlytics';
+import { loadCircle } from '@features/circle/circleSlice';
 import { loadProfile } from '../profileSlice';
 import { MOCK_FEED_POSTS, MOCK_OWN_POSTS, MOCK_SAVED_POSTS } from '../mockFeedData';
 import { ActiveModule, FeedPost as FeedPostType, TRACKED_MODULES } from '../types';
@@ -331,6 +332,13 @@ function Home() {
       dispatch(loadProfile());
     }
   }, [dispatch, profileStatus]);
+
+  // Círculo exists only for ambassadors: `/ambassador/me` answers 404 for
+  // everyone else, and the drawer shows the module only after a 200.
+  const circleStatus = useSelector((state: RootState) => state.circle.status);
+  useEffect(() => {
+    if (circleStatus === 'idle') dispatch(loadCircle());
+  }, [dispatch, circleStatus]);
 
   // Total unread direct messages, surfaced as a bubble on the TopBar message
   // icon. Recomputed when the active module changes (so it clears after the

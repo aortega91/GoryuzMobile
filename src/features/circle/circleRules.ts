@@ -1,0 +1,80 @@
+/**
+ * Círculo rules that the app shows — the pure pieces of zena
+ * `src/lib/ambassadors.ts` (preview @65f4a70) the end-user module needs.
+ * Keep in sync with zena when it changes them.
+ */
+import { Wallet } from './types';
+
+/** zena's `LOCALES`: money and months are shown in Mexican Spanish by default. */
+export function circleLocale(language: string | undefined): string {
+  if (language?.startsWith('en')) return 'en-US';
+  if (language?.startsWith('pt')) return 'pt-BR';
+  return 'es-MX';
+}
+
+export const EMPTY_WALLET: Wallet = {
+  currency: 'mxn',
+  earnedCents: 0,
+  paidCents: 0,
+  availableCents: 0,
+};
+
+export function formatMoney(cents: number, currency = 'mxn', locale = 'es-MX'): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: currency.toUpperCase(),
+      maximumFractionDigits: 2,
+    }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${currency.toUpperCase()}`;
+  }
+}
+
+// ─── Bank details (Mexico) ───────────────────────────────────────────────────
+
+/** Banks by the CLABE's first three digits. Not Banxico's full list. */
+export const MX_BANKS: Record<string, string> = {
+  '002': 'Banamex',
+  '012': 'BBVA México',
+  '014': 'Santander',
+  '021': 'HSBC',
+  '030': 'BanBajío',
+  '036': 'Inbursa',
+  '042': 'Mifel',
+  '044': 'Scotiabank',
+  '058': 'Banregio',
+  '062': 'Afirme',
+  '072': 'Banorte',
+  '127': 'Banco Azteca',
+  '130': 'Compartamos',
+  '137': 'BanCoppel',
+  '638': 'Nu México',
+  '646': 'STP',
+  '722': 'Mercado Pago',
+};
+
+export const normalizeClabe = (raw: string) => raw.replace(/\D/g, '');
+
+/** 18 digits and the last one is the 3-7-1 check digit of the first 17. */
+export function isValidClabe(raw: string): boolean {
+  const clabe = normalizeClabe(raw);
+  if (!/^\d{18}$/.test(clabe)) return false;
+  const weights = [3, 7, 1];
+  const sum = clabe
+    .slice(0, 17)
+    .split('')
+    .reduce((total, digit, i) => total + ((Number(digit) * weights[i % 3]) % 10), 0);
+  return (10 - (sum % 10)) % 10 === Number(clabe[17]);
+}
+
+export const bankFromClabe = (raw: string): string | null =>
+  MX_BANKS[normalizeClabe(raw).slice(0, 3)] ?? null;
+
+/** RFC of a person (13) or a company (12). Optional. */
+export const isValidRfc = (raw: string) =>
+  /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(raw.trim().toUpperCase());
+
+/** `•••• 1234` */
+export const maskClabe = (clabe: string | null | undefined) =>
+  clabe ? `•••• ${clabe.slice(-4)}` : null;

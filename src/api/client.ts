@@ -152,10 +152,14 @@ export class ApiError extends Error {
  *
  * @param path    Relative path, e.g. "/profile" (leading slash optional)
  * @param options Standard fetch RequestInit options
+ * @param config  `quietStatuses`: statuses that are an expected answer, not a
+ *                failure (e.g. 404 from `/ambassador/me` for non-ambassadors) —
+ *                still thrown as ApiError, but never logged to Crashlytics.
  */
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
+  config: { quietStatuses?: number[] } = {},
 ): Promise<T> {
   const endpoint = path.startsWith('/') ? path : `/${path}`;
   const url = `${BASE_URL}${endpoint}`;
@@ -189,6 +193,10 @@ export async function apiRequest<T>(
   // fresh token from Firebase and retry once before surfacing the error.
   if (response.status === 401) {
     response = await sendRequest(true);
+  }
+
+  if (!response.ok && config.quietStatuses?.includes(response.status)) {
+    throw new ApiError(response.status, endpoint, `HTTP ${response.status} on ${endpoint}`);
   }
 
   if (!response.ok) {
@@ -284,8 +292,8 @@ export async function imageUrlToBase64(imageData: string): Promise<string> {
 
 // ─── Convenience methods ──────────────────────────────────────────────────────
 
-export const apiGet = <T>(path: string) =>
-  apiRequest<T>(path, { method: 'GET' });
+export const apiGet = <T>(path: string, config?: { quietStatuses?: number[] }) =>
+  apiRequest<T>(path, { method: 'GET' }, config);
 
 export const apiPost = <T>(path: string, body: unknown) =>
   apiRequest<T>(path, {
