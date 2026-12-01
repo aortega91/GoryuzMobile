@@ -23,6 +23,7 @@ import {
   CalendarIcon,
   HomeIcon,
   LifeBuoyIcon,
+  OrbitIcon,
   ShirtIcon,
   SparklesIcon,
   StarIcon,
@@ -88,6 +89,13 @@ const NAV_ITEMS: NavItem[] = [
     labelKey: 'menu.community',
     icon: color => <UsersIcon size={20} color={color} />,
   },
+  {
+    // Only for ambassadors: for everyone else it doesn't exist (it isn't
+    // something you can buy), like zena's `hidden: !showCircle`.
+    module: 'circle',
+    labelKey: 'menu.circle',
+    icon: color => <OrbitIcon size={20} color={color} />,
+  },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -114,6 +122,7 @@ const DrawerMenu = forwardRef<DrawerMenuHandle, DrawerMenuProps>(
   const visitedModules = useSelector(
     (state: RootState) => state.onboarding.visitedModules ?? [],
   );
+  const isAmbassador = useSelector((state: RootState) => state.circle.data !== null);
 
   const translateX = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
@@ -192,7 +201,7 @@ const DrawerMenu = forwardRef<DrawerMenuHandle, DrawerMenuProps>(
 
         {/* Nav items */}
         <View style={styles.nav}>
-          {NAV_ITEMS.filter(item => !item.hidden).map(item => {
+          {NAV_ITEMS.filter(item => !item.hidden && (item.module !== 'circle' || isAmbassador)).map(item => {
             const isActive = activeModule === item.module;
             const unvisited =
               TRACKED_MODULES.includes(item.module) && !visitedModules.includes(item.module);

@@ -59,6 +59,7 @@ import { loadEvents } from '@features/schedule/scheduleSlice';
 import { loadCollection } from '@features/collection/collectionSlice';
 import { logError } from '@utilities/crashlytics';
 import { loadCircle } from '@features/circle/circleSlice';
+import Circle from '@features/circle/screens/Circle';
 import { loadProfile } from '../profileSlice';
 import { MOCK_FEED_POSTS, MOCK_OWN_POSTS, MOCK_SAVED_POSTS } from '../mockFeedData';
 import { ActiveModule, FeedPost as FeedPostType, TRACKED_MODULES } from '../types';
@@ -827,6 +828,7 @@ function Home() {
           )}
           {activeModule === 'discover' && <Discover />}
           {activeModule === 'second_life' && <SecondLife />}
+          {activeModule === 'circle' && <Circle />}
           {activeModule === 'community' && (
             <Community
               key={communityView}
