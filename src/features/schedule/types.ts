@@ -12,6 +12,18 @@ export interface ScheduleOutfit {
   name: string;
   imageData: string | null;
   items: ScheduleClothingItem[];
+  /** zena outfit kind (`outfit` | `beauty` | `mix` | `capsule`); absent = outfit */
+  kind?: string;
+}
+
+/** One day of zena's auto-assign proposal (`POST /gemini/auto-assign`). */
+export interface AutoAssignment {
+  date: string; // YYYY-MM-DD
+  outfitId: string;
+  occasion: Occasion;
+  reason: string;
+  /** The AI gave no valid outfit for that day and the app picked one. */
+  filled?: boolean;
 }
 
 export interface CalendarEvent {

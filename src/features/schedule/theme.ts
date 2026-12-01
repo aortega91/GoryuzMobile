@@ -251,6 +251,9 @@ export interface ScheduleTheme extends Theme {
     weatherBannerText: string;
     weatherBannerIcon: string;
     weatherBannerIconBackground: string;
+    // Auto-assign sheet — "{count} atuendos disponibles" pill
+    availablePillBackground: string;
+    availablePillText: string;
 
     statusPast: StatusColors;
     statusUpcoming: StatusColors;
@@ -427,6 +430,8 @@ function buildScheduleLight(palette: BrandPalette): ScheduleTheme {
       weatherBannerText: tailwindHues.blue[800],
       weatherBannerIcon: tailwindHues.blue[700],
       weatherBannerIconBackground: commonColors.white,
+      availablePillBackground: palette.accent[50],
+      availablePillText: palette.accent[700],
 
       statusPast: { background: g[100], text: g[500] },
       statusUpcoming: { background: palette.accent[50], text: accent600 },
@@ -607,6 +612,8 @@ function buildScheduleDark(palette: BrandPalette): ScheduleTheme {
       weatherBannerText: tailwindHues.blue[200],
       weatherBannerIcon: tailwindHues.blue[300],
       weatherBannerIconBackground: g[800],
+      availablePillBackground: withAlpha(palette.accent[900], 0.3),
+      availablePillText: palette.accent[300],
 
       statusPast: { background: g[700], text: g[300] },
       statusUpcoming: { background: withAlpha(palette.accent[900], 0.3), text: palette.accent[300] },

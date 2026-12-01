@@ -46,7 +46,7 @@ export const loadOutfits = createAsyncThunk('schedule/loadOutfits', async () =>
 
 export const addEvent = createAsyncThunk(
   'schedule/addEvent',
-  async (params: { date: string; outfitId: string; weatherSnapshot?: string }) =>
+  async (params: { date: string; outfitId: string; occasion?: string; weatherSnapshot?: string }) =>
     addCalendarEvent(params),
 );
 

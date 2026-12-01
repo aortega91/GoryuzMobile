@@ -27,9 +27,12 @@ import {
   LuggageIcon,
   MapPinIcon,
   PlusIcon,
+  Wand2Icon,
 } from '@assets/icons';
 import { AppDispatch, RootState } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
+import toast from '@utilities/toast';
+import { loadProfile } from '@features/home/profileSlice';
 
 import SubmodulesCoachMark, { SubmoduleHintItem } from '@components/SubmodulesCoachMark';
 import {
@@ -61,6 +64,8 @@ import OutfitPickerSheet from '../components/OutfitPickerSheet';
 import AddOutfitChoiceSheet from '../components/AddOutfitChoiceSheet';
 import OutfitPreview from '../components/OutfitPreview';
 import DatePickerModal from '../components/DatePickerModal';
+import AutoAssignSheet, { AutoAssignPick } from '../components/AutoAssignSheet';
+import { wearableOutfits } from '../autoAssign';
 
 // ─── Types / constants ────────────────────────────────────────────────────────
 
@@ -106,9 +111,11 @@ interface Props {
   onAskStylist: (draft: string) => void;
   /** Opens Subscription — the way out of the non-VIP lock. */
   onViewPlans: () => void;
+  /** Opens Styles on Atuendos — auto-assign's way out when nothing is saved. */
+  onGoToOutfits: () => void;
 }
 
-function Schedule({ onAskStylist, onViewPlans }: Props) {
+function Schedule({ onAskStylist, onViewPlans, onGoToOutfits }: Props) {
   const { t, i18n } = useTranslation();
   const locale = localeFor(i18n.language);
   const theme = useScheduleTheme();
@@ -152,6 +159,7 @@ function Schedule({ onAskStylist, onViewPlans }: Props) {
   const [changingOutfitForEvent, setChangingOutfitForEvent] =
     useState<CalendarEvent | null>(null);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
+  const [isAutoAssignOpen, setIsAutoAssignOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const todayKey = toDateKey(new Date());
@@ -349,6 +357,34 @@ function Schedule({ onAskStylist, onViewPlans }: Props) {
   const startChangingOutfit = (event: CalendarEvent) => {
     setChangingOutfitForEvent(event);
     setSelectedEvent(null);
+  };
+
+  // zena handleApplyAutoAssign: one POST per pick, in order, then a notice
+  // and the view moves to the first scheduled day.
+  const handleApplyAutoAssign = async (picks: AutoAssignPick[]) => {
+    const counts: Record<string, number> = {};
+    // Sequential on purpose (zena does the same): the server enforces the
+    // per-day cap, so two posts for one day must not race.
+    const scheduled = await picks.reduce<Promise<number>>(async (previous, pick) => {
+      const done = await previous;
+      const already = counts[pick.date] ?? (eventsByDate[pick.date] ?? []).length;
+      if (already >= MAX_PER_DAY) { return done; }
+      try {
+        await dispatch(addEvent({
+          date: pick.date,
+          outfitId: pick.outfit.id,
+          occasion: pick.occasion,
+          weatherSnapshot: weatherSnapshotFor(pick.date),
+        })).unwrap();
+        counts[pick.date] = already + 1;
+        return done + 1;
+      } catch {
+        // Already logged by the slice; the rest of the picks still go in.
+        return done;
+      }
+    }, Promise.resolve(0));
+    toast.success(t('schedule.autoAssignDone', { count: scheduled }));
+    if (picks[0]) { setCurrentDate(fromDateKey(picks[0].date)); }
   };
 
   const handleRemoveEvent = (eventId: string) => {
@@ -870,6 +906,18 @@ function Schedule({ onAskStylist, onViewPlans }: Props) {
           </View>
           <View style={styles.headerActions}>
             <Touchable
+              onPress={() => setIsAutoAssignOpen(true)}
+              borderRadius={20}
+              accessibilityLabel={t('schedule.autoAssign')}
+              style={[
+                styles.headerIconBtn,
+                styles.headerIconBtnOutlined,
+                { backgroundColor: s.headerSecondaryBackground, borderColor: s.headerSecondaryBorder },
+              ]}
+            >
+              <Wand2Icon size={20} color={s.headerSecondaryText} />
+            </Touchable>
+            <Touchable
               onPress={handleNewPlan}
               borderRadius={20}
               accessibilityLabel={t('schedule.createPlanAria')}
@@ -1022,6 +1070,21 @@ function Schedule({ onAskStylist, onViewPlans }: Props) {
         />
       )}
 
+      {isAutoAssignOpen && (
+        <AutoAssignSheet
+          outfits={wearableOutfits(outfits)}
+          eventsOn={dateKey => (eventsByDate[dateKey] ?? []).length}
+          maxPerDay={MAX_PER_DAY}
+          initialDate={currentDate}
+          todayKey={todayKey}
+          getWeather={weatherForDate}
+          onClose={() => setIsAutoAssignOpen(false)}
+          onCharged={() => dispatch(loadProfile())}
+          onApply={handleApplyAutoAssign}
+          onGoToOutfits={onGoToOutfits}
+        />
+      )}
+
       <DatePickerModal
         visible={datePickerVisible}
         value={toDateKey(currentDate)}
@@ -1062,6 +1125,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerIconBtnOutlined: { borderWidth: 1 },
   // Date navigation — `p-2 rounded-2xl border`, arrows `p-2`, label text-base
   nav: {
     flexDirection: 'row',

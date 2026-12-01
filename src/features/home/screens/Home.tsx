@@ -813,7 +813,7 @@ function Home() {
             />
           )}
           {activeModule === 'styles' && <Styles initialTab={stylesTab} onGoToCloset={() => handleNavigate('closet')} />}
-          {activeModule === 'schedule' && <Schedule onAskStylist={askStylist} onViewPlans={() => setActiveModule('subscription')} />}
+          {activeModule === 'schedule' && <Schedule onAskStylist={askStylist} onViewPlans={() => setActiveModule('subscription')} onGoToOutfits={() => openStyles('looks')} />}
           {activeModule === 'profile' && (
             <Profile onViewPlans={() => setActiveModule('subscription')} />
           )}

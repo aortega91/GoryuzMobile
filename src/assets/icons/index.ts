@@ -112,3 +112,6 @@ export { default as DollarSignIcon } from './DollarSignIcon';
 export { default as InfoIcon } from './InfoIcon';
 export { default as CircleCheckIcon } from './CircleCheckIcon';
 export { default as PillIcon } from './PillIcon';
+export { default as MinusIcon } from './MinusIcon';
+export { default as Undo2Icon } from './Undo2Icon';
+export { default as CalendarCheckIcon } from './CalendarCheckIcon';
