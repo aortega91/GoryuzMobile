@@ -1607,6 +1607,13 @@
     "ruleGems": "Quien usa tu código recibe +{{gems}} gemas con su primer pago.",
     "payouts": "Historial de pagos",
     "payoutsEmpty": "Aún no hay pagos.",
-    "loading": "Cargando tu Círculo…"
+    "loading": "Cargando tu Círculo…",
+    "plans": {
+      "free": "Free",
+      "standard": "Glow",
+      "vip": "Cenit",
+      "test100": "Test Plan Daily 100",
+      "test200": "Test Plan Daily 200"
+    }
   }
 }

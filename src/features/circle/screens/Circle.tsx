@@ -12,6 +12,7 @@ import { AppDispatch, RootState } from '@utilities/store';
 import { loadCircle } from '../circleSlice';
 import CodeTab from '../components/CodeTab';
 import ComplianceTab from '../components/ComplianceTab';
+import UsersTab from '../components/UsersTab';
 
 type CircleTab = 'code' | 'compliance' | 'users' | 'wallet';
 
@@ -90,6 +91,7 @@ function Circle() {
 
         {activeTab === 'code' && <CodeTab data={data} />}
         {activeTab === 'compliance' && <ComplianceTab data={data} />}
+        {activeTab === 'users' && <UsersTab data={data} />}
       </ScrollView>
 
       {/* Bottom submodules bar — zena's mobile nav */}
