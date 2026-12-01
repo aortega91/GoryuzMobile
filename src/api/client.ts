@@ -29,6 +29,9 @@ const BASE_URL = (Config.API_URL ?? 'https://preview.goryuz.com/api').replace(
 // Exported for WebView-based screens that need to load the web app directly.
 export const ORIGIN = BASE_URL.replace(/\/api$/, '');
 
+/** The API base (`…/api`), for screens that fetch files outside `apiRequest` (e.g. a PDF). */
+export const API_BASE_URL = BASE_URL;
+
 // ─── Auth headers ─────────────────────────────────────────────────────────────
 //
 // The backend (zena) authenticates API requests with a Firebase ID token sent
@@ -88,7 +91,7 @@ auth().onIdTokenChanged(user => {
  * Pass `forceRefresh` to bypass the cache — used to recover from a 401.
  * Returns an empty object when no user is signed in.
  */
-async function resolveAuthHeaders(
+export async function resolveAuthHeaders(
   forceRefresh = false,
 ): Promise<Record<string, string>> {
   const { currentUser } = auth();

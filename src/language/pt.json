@@ -1614,6 +1614,7 @@
       "vip": "Cenit",
       "test100": "Test Plan Daily 100",
       "test200": "Test Plan Daily 200"
-    }
+    },
+    "contractError": "Não conseguimos abrir o contrato. Tente novamente."
   }
 }
