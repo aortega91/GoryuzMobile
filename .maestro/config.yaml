@@ -1,0 +1,4 @@
+# Maestro suite for the 2026-11-24 backlog features (Cápsula, reference look,
+# auto-assign, Círculo). Run it through ./run.sh, which picks the tags.
+flows:
+  - "flows/**"

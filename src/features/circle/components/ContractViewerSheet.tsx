@@ -82,10 +82,11 @@ function ContractViewerSheet({ contractId, title, onLoaded, onClose }: Props) {
         </View>
         <View style={[styles.viewer, { height: pdfHeight, backgroundColor: c.tileBackground }]}>
           {failed && (
-            <Text style={[styles.message, { color: c.danger.text }]}>{t('circle.contractError')}</Text>
+            <Text testID="contract.error" style={[styles.message, { color: c.danger.text }]}>{t('circle.contractError')}</Text>
           )}
           {!failed && !path && <ActivityIndicator color={c.loader} />}
           {!failed && !!path && (
+            <View testID="contract.pdf" style={styles.pdfWrap}>
             <Pdf
               source={{ uri: `file://${path}` }}
               style={styles.pdf}
@@ -95,6 +96,7 @@ function ContractViewerSheet({ contractId, title, onLoaded, onClose }: Props) {
                 setFailed(true);
               }}
             />
+            </View>
           )}
         </View>
       </View>
@@ -108,6 +110,7 @@ const styles = StyleSheet.create({
   titleIcon: { padding: 8, borderRadius: 12 },
   title: { fontSize: 18, fontWeight: '700', flex: 1 },
   viewer: { borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pdfWrap: { flex: 1, width: '100%' },
   pdf: { flex: 1, width: '100%' },
   message: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24 },
 });

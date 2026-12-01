@@ -1,0 +1,9 @@
+# Opens a module from the drawer. Pass MODULE (an ActiveModule id: styles,
+# schedule, circle, …).
+appId: com.goryuzmobile
+---
+- tapOn:
+    id: "nav.menu"
+- tapOn:
+    id: "drawer.${MODULE}"
+- runFlow: dismiss-logbox.yaml

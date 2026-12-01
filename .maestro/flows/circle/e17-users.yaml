@@ -1,0 +1,16 @@
+# E17 — Usuarios: active/total and either the list or the empty copy.
+appId: com.goryuzmobile
+name: "E17 Usuarios"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "circle.tab.users" }
+- assertVisible:
+    id: "circle.users.count"
+    text: "\\d+/\\d+"
+- assertVisible:
+    id: "circle.(user|users.empty)"

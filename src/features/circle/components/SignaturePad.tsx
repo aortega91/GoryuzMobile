@@ -92,6 +92,7 @@ const SignaturePad = forwardRef<SignaturePadHandle, Props>(({ onChange, onDrawin
 
   return (
     <View
+      testID="sign.pad"
       onLayout={e => setWidth(e.nativeEvent.layout.width)}
       style={[styles.pad, { borderColor: c.dashedBorder, backgroundColor: c.signaturePadBackground }]}
       // PanResponder hands its handlers as props to spread, as in BottomSheet.

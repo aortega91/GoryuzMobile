@@ -65,6 +65,7 @@ function TopBar({
     >
       {/* Left — hamburger */}
       <Touchable
+        testID="nav.menu"
         onPress={onMenuPress}
         style={styles.iconButton}
         accessibilityLabel={showMenuDot ? tr('menu.moduleNotVisited') : undefined}

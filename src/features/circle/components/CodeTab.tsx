@@ -95,11 +95,12 @@ function CodeTab({ data }: Props) {
         <View style={styles.codeRow}>
           <View style={styles.codeTexts}>
             <Text style={[styles.codeLabel, { color: c.codeCardTextSoft }]}>{t('circle.yourCode')}</Text>
-            <Text style={[styles.code, { color: c.codeCardText }]} numberOfLines={1}>
+            <Text testID="circle.code" style={[styles.code, { color: c.codeCardText }]} numberOfLines={1}>
               {data.code}
             </Text>
           </View>
           <Touchable
+            testID="circle.copyCode"
             onPress={() => copy('code')}
             borderRadius={20}
             style={[styles.copyBtn, { backgroundColor: c.codeCardButton }]}
@@ -120,6 +121,7 @@ function CodeTab({ data }: Props) {
             {data.link.replace(/^https?:\/\//, '')}
           </Text>
           <Touchable
+            testID="circle.copyLink"
             onPress={() => copy('link')}
             borderRadius={18}
             accessibilityLabel={t('circle.copy')}
@@ -132,6 +134,7 @@ function CodeTab({ data }: Props) {
             )}
           </Touchable>
           <Touchable
+            testID="circle.share"
             onPress={share}
             borderRadius={18}
             accessibilityLabel={t('circle.share')}
@@ -149,7 +152,7 @@ function CodeTab({ data }: Props) {
           {t('circle.joined', { date: date(data.joinedAt) })}
         </Text>
         <View style={circleStyles.tileGrid}>
-          <Tile style={circleStyles.tileHalf} label={t('circle.visits')} value={data.totals.visits} />
+          <Tile testID="circle.stat.visits" style={circleStyles.tileHalf} label={t('circle.visits')} value={data.totals.visits} />
           <Tile
             style={circleStyles.tileHalf}
             label={t('circle.registrations')}
@@ -194,6 +197,7 @@ function CodeTab({ data }: Props) {
                 <View key={field.key}>
                   <Text style={[styles.fieldLabel, { color: c.inputLabel }]}>{t(field.labelKey)}</Text>
                   <TextInput
+                    testID={`circle.field.${field.key}`}
                     value={draft[field.key] ?? ''}
                     onChangeText={value => setDraft(prev => ({ ...prev, [field.key]: value }))}
                     editable={!saving}
@@ -213,6 +217,7 @@ function CodeTab({ data }: Props) {
             </View>
             {!!error && <Text style={[styles.error, { color: c.danger.text }]}>{error}</Text>}
             <Touchable
+              testID="circle.saveData"
               onPress={save}
               disabled={!dirty || saving}
               borderRadius={16}

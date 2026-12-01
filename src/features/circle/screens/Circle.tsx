@@ -84,7 +84,7 @@ function Circle() {
         }
       >
         <View style={styles.header}>
-          <Text style={[styles.title, { color: c.headerTitle }]}>{t('circle.title')}</Text>
+          <Text testID="circle.title" style={[styles.title, { color: c.headerTitle }]}>{t('circle.title')}</Text>
           <Text style={[styles.subtitle, { color: c.headerSubtitle }]}>
             {t('circle.description')}
           </Text>
@@ -114,6 +114,8 @@ function Circle() {
           return (
             <Touchable
               key={id}
+              testID={`circle.tab.${id}`}
+              accessibilityState={{ selected: isActive }}
               onPress={() => setActiveTab(id)}
               borderRadius={8}
               style={styles.bottomTabItem}

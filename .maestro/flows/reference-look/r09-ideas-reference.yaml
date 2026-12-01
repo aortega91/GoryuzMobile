@@ -1,0 +1,31 @@
+# R9 (sheet part) / R10 — Crear ideas' reference opens camera AND gallery
+# (it was gallery-only), and nothing is kept after closing the creator.
+appId: com.goryuzmobile
+name: "R9 Crear ideas reference picker"
+tags: [any-account, reference-look]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: styles
+- tapOn: { id: "styles.tab.looks" }
+- tapOn: { id: "styles.create" }
+- tapOn: { id: "styles.create.outfits" }
+- tapOn: { id: "styles.method.ideas" }
+- scrollUntilVisible:
+    element: { id: "ideas.reference" }
+    direction: DOWN
+- tapOn: { id: "ideas.reference" }
+- assertVisible: { id: "photoSource.camera" }
+- assertVisible: { id: "photoSource.gallery" }
+- back
+- tapOn: { id: "ideas.back" }
+- tapOn: { id: "styles.create" }
+- tapOn: { id: "styles.create.outfits" }
+- tapOn: { id: "styles.method.ideas" }
+- scrollUntilVisible:
+    element: { id: "ideas.reference" }
+    direction: DOWN
+- assertVisible: { id: "ideas.reference" }
+- tapOn: { id: "ideas.back" }

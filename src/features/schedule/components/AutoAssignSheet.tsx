@@ -217,6 +217,7 @@ function AutoAssignSheet({
           {t('schedule.autoAssignNoOutfits')}
         </Text>
         <Touchable
+          testID="autoAssign.goToOutfits"
           onPress={() => sheetRef.current?.close(onGoToOutfits)}
           borderRadius={12}
           style={[styles.emptyBtn, { backgroundColor: s.buttonPrimary }]}
@@ -246,6 +247,7 @@ function AutoAssignSheet({
               {t('schedule.autoAssignStart')}
             </Text>
             <Touchable
+              testID="autoAssign.startDate"
               onPress={() => setDatePickerVisible(true)}
               disabled={isProposing}
               borderRadius={16}
@@ -268,7 +270,7 @@ function AutoAssignSheet({
                 {t('schedule.autoAssignDays')}
               </Text>
               <View style={[styles.availablePill, { backgroundColor: s.availablePillBackground }]}>
-                <Text style={[styles.availablePillText, { color: s.availablePillText }]}>
+                <Text testID="autoAssign.available" style={[styles.availablePillText, { color: s.availablePillText }]}>
                   {t('schedule.autoAssignAvailable', { count: outfits.length })}
                 </Text>
               </View>
@@ -278,6 +280,7 @@ function AutoAssignSheet({
             <View style={styles.daysRow}>
               <View style={[styles.stepper, { borderColor: s.inputBorder }, disabledStyle]}>
                 <Touchable
+                  testID="autoAssign.minus"
                   onPress={() => setDayCount(n => Math.max(1, n - 1))}
                   disabled={isProposing || dayCount <= 1}
                   accessibilityLabel="-1"
@@ -285,8 +288,11 @@ function AutoAssignSheet({
                 >
                   <MinusIcon size={16} color={s.mutedButtonText} />
                 </Touchable>
-                <Text style={[styles.stepValue, { color: s.inputText }]}>{dayCount}</Text>
+                <Text testID="autoAssign.dayCount" style={[styles.stepValue, { color: s.inputText }]}>
+                  {dayCount}
+                </Text>
                 <Touchable
+                  testID="autoAssign.plus"
                   onPress={() => setDayCount(n => Math.min(MAX_AUTO_ASSIGN_DAYS, n + 1))}
                   disabled={isProposing || dayCount >= MAX_AUTO_ASSIGN_DAYS}
                   accessibilityLabel="+1"
@@ -301,6 +307,8 @@ function AutoAssignSheet({
                   return (
                     <Touchable
                       key={n}
+                      testID={`autoAssign.quick.${n}`}
+                      accessibilityState={{ selected: active }}
                       onPress={() => setDayCount(n)}
                       disabled={isProposing}
                       borderRadius={20}
@@ -325,7 +333,7 @@ function AutoAssignSheet({
                 })}
               </View>
             </View>
-            <Text style={[styles.hint, { color: s.inputHint }]}>
+            <Text testID="autoAssign.range" style={[styles.hint, { color: s.inputHint }]}>
               {t('schedule.autoAssignRange', {
                 from: formatDay(startDate, { weekday: 'short', day: 'numeric', month: 'short' }),
                 to: formatDay(endDate, { weekday: 'short', day: 'numeric', month: 'short' }),
@@ -339,6 +347,7 @@ function AutoAssignSheet({
               {t('schedule.autoAssignMotive')}
             </Text>
             <TextInput
+              testID="autoAssign.motive"
               value={motive}
               onChangeText={setMotive}
               editable={!isProposing}
@@ -357,13 +366,14 @@ function AutoAssignSheet({
 
           {!!error && (
             <View style={[styles.errorBox, { backgroundColor: s.buttonDanger }]}>
-              <Text style={[styles.errorText, { color: s.buttonDangerText }]}>{error}</Text>
+              <Text testID="autoAssign.error" style={[styles.errorText, { color: s.buttonDangerText }]}>{error}</Text>
             </View>
           )}
         </ScrollView>
 
         <View style={styles.footer}>
           <Touchable
+            testID="autoAssign.propose"
             onPress={handlePropose}
             disabled={!eligibleDays.length || isProposing}
             borderRadius={16}
@@ -412,6 +422,7 @@ function AutoAssignSheet({
     return (
       <View
         key={assignment.date}
+        testID={`autoAssign.day.${assignment.date}`}
         style={[
           styles.dayCard,
           isSkipped
@@ -456,6 +467,7 @@ function AutoAssignSheet({
           <View style={styles.dayActions}>
             {!isSkipped && (
               <Touchable
+                testID={`autoAssign.change.${assignment.date}`}
                 onPress={() => setSwappingDate(assignment.date)}
                 disabled={isApplying}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -468,6 +480,8 @@ function AutoAssignSheet({
               </Touchable>
             )}
             <Touchable
+              testID={`autoAssign.skip.${assignment.date}`}
+              accessibilityState={{ selected: isSkipped }}
               onPress={() => toggleSkip(assignment.date)}
               disabled={isApplying}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -502,6 +516,7 @@ function AutoAssignSheet({
       <View style={[styles.footer, styles.reviewFooter]}>
         <Touchable
           // zena: going back discards the proposal (it was already charged).
+          testID="autoAssign.back"
           onPress={() => setProposal(null)}
           disabled={isApplying}
           borderRadius={12}
@@ -517,6 +532,7 @@ function AutoAssignSheet({
           </Text>
         </Touchable>
         <Touchable
+          testID="autoAssign.confirm"
           onPress={handleApply}
           disabled={!picks.length || isApplying}
           borderRadius={12}
@@ -590,6 +606,8 @@ function AutoAssignSheet({
                 return (
                   <Touchable
                     key={outfit.id}
+                    testID="autoAssign.swapOption"
+                    accessibilityState={{ selected: isCurrent }}
                     onPress={() => {
                       const date = swappingDate;
                       swapSheetRef.current?.close(() => swap(date, outfit.id));

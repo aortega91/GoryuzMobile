@@ -1,0 +1,30 @@
+# E2 — an ambassador sees Círculo after Comunidad; the screen has its title
+# and the 4 tabs, Código first.
+appId: com.goryuzmobile
+name: "E2 Círculo shell and tabs"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- tapOn: { id: "nav.menu" }
+- assertVisible: { id: "drawer.community" }
+- assertVisible: { id: "drawer.circle" }
+- tapOn: { id: "drawer.circle" }
+- runFlow: ../../subflows/dismiss-logbox.yaml
+- extendedWaitUntil:
+    visible: { id: "circle.title" }
+    timeout: 15000
+- assertVisible:
+    id: "circle.tab.code"
+    selected: true
+- assertVisible: { id: "circle.code" }
+- tapOn: { id: "circle.tab.compliance" }
+- assertVisible:
+    id: "circle.tab.compliance"
+    selected: true
+- assertVisible: { id: "circle.rules" }
+- tapOn: { id: "circle.tab.users" }
+- assertVisible: { id: "circle.users.count" }
+- tapOn: { id: "circle.tab.wallet" }
+- assertVisible: { id: "wallet.bank" }
+- tapOn: { id: "circle.tab.code" }
+- assertVisible: { id: "circle.code" }

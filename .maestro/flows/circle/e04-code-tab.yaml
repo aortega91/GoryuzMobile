@@ -1,0 +1,41 @@
+# E4 / E5 / E24 (state) — code card: Copiar → Copiado for ~2 s, the link copy
+# and share buttons, the stats, and the contract card in some state.
+# Whether the clipboard holds the code, and the share sheet's text, are checked by hand.
+appId: com.goryuzmobile
+name: "E4 Código tab"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- assertVisible: { id: "circle.code" }
+- tapOn: { id: "circle.copyCode" }
+- assertVisible:
+    text: "(Copiado|Copied)"
+    childOf: { id: "circle.copyCode" }
+- extendedWaitUntil:
+    visible:
+      text: "(Copiar|Copy)"
+      childOf: { id: "circle.copyCode" }
+    timeout: 4000
+- tapOn: { id: "circle.copyLink" }
+- assertVisible: { id: "circle.share" }
+# Stats
+- assertVisible: { id: "circle.stat.visits" }
+# Contract card: none, pending or signed.
+- assertVisible:
+    id: "contract.(none|status.pending|status.signed)"
+# Pending and never opened → Firmar is disabled until the PDF is opened.
+- runFlow:
+    when:
+      visible: ".*(Primero descárgalo|Download it first).*"
+    commands:
+      - assertVisible:
+          id: "contract.sign"
+          enabled: false
+- scrollUntilVisible:
+    element: { id: "circle.saveData|circle.field.*" }
+    direction: DOWN
+    optional: true

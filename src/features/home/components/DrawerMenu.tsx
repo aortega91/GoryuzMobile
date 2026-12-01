@@ -208,6 +208,7 @@ const DrawerMenu = forwardRef<DrawerMenuHandle, DrawerMenuProps>(
             return (
               <Touchable
                 key={item.module}
+                testID={`drawer.${item.module}`}
                 onPress={() => { animateClose(); onNavigate(item.module); }}
                 borderRadius={10}
                 style={[

@@ -1,0 +1,50 @@
+# C4 / C5 / C6 / C12 / C16 — generate ONE idea (10 gems) under Trabajo: it's
+# auto-saved to Cápsula, "Ver →" opens the Cápsula tab, the capsule card has
+# schedule/tags/delete but no try-on or tech sheet, and it survives a restart.
+appId: com.goryuzmobile
+name: "C4 Generate an idea into Cápsula (spends 10 gems)"
+tags: [any-account, capsule, spends-gems]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: styles
+- tapOn: { id: "styles.tab.looks" }
+- tapOn: { id: "styles.create" }
+- tapOn: { id: "styles.create.outfits" }
+- tapOn: { id: "styles.method.ideas" }
+- tapOn: { id: "ideas.occasion" }
+- inputText: "Maestro QA cena de trabajo"
+- hideKeyboard
+- tapOn: { id: "ideas.category.work" }
+- tapOn: { id: "ideas.count.1" }
+- tapOn: { id: "ideas.generate" }
+# While generating/saving, the form is locked.
+- assertVisible:
+    id: "ideas.generate"
+    enabled: false
+- extendedWaitUntil:
+    visible: { id: "ideas.status.saved" }
+    timeout: 180000
+- assertVisible:
+    text: ".*(Cápsula|Capsule) › (Trabajo|Work).*"
+- tapOn: { id: "ideas.viewCapsule" }
+- assertVisible:
+    id: "styles.kind.capsule"
+    selected: true
+- assertVisible: "Maestro QA cena de trabajo"
+- assertVisible: { id: "outfit.action.schedule" }
+- assertVisible: { id: "outfit.action.tags" }
+- assertVisible: { id: "outfit.action.delete" }
+- assertNotVisible: { id: "outfit.action.tryOn" }
+- assertNotVisible: { id: "outfit.action.techSheet" }
+# C16 — still there after a restart.
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: styles
+- tapOn: { id: "styles.tab.looks" }
+- tapOn: { id: "styles.kind.capsule" }
+- assertVisible: "Maestro QA cena de trabajo"

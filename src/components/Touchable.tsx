@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AccessibilityState,
   Insets,
   StyleProp,
   StyleSheet,
@@ -19,6 +20,8 @@ interface TouchableProps {
   children: React.ReactNode;
   testID?: string;
   accessibilityLabel?: string;
+  /** e.g. `{ selected }` for tabs, pills and chips — read by screen readers and E2E tests */
+  accessibilityState?: AccessibilityState;
 }
 
 function Touchable({
@@ -30,6 +33,7 @@ function Touchable({
   children,
   testID,
   accessibilityLabel,
+  accessibilityState,
 }: TouchableProps) {
   const [pressed, setPressed] = useState(false);
 
@@ -42,6 +46,7 @@ function Touchable({
       hitSlop={hitSlop}
       testID={testID}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessibilityState}
     >
       <View style={style}>
         {children}

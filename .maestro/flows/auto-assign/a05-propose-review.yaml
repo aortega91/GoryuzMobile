@@ -1,0 +1,60 @@
+# A5–A9 — propose ONE day (5 gems), review it: Quitar/Incluir toggles the
+# confirm button, Cambiar opens the picker over the proposal, "Volver"
+# discards it. Nothing is scheduled.
+appId: com.goryuzmobile
+name: "A5 Auto-asignar proposal review (spends 5 gems)"
+tags: [any-account, auto-assign, spends-gems]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: schedule
+- tapOn: { id: "schedule.autoAssign" }
+- tapOn: { id: "autoAssign.minus" }
+- tapOn: { id: "autoAssign.minus" }
+- assertVisible:
+    id: "autoAssign.dayCount"
+    text: "1"
+- tapOn: { id: "autoAssign.motive" }
+- inputText: "Maestro QA: looks cómodos"
+- hideKeyboard
+- tapOn: { id: "autoAssign.propose" }
+- assertVisible:
+    id: "autoAssign.propose"
+    enabled: false
+- extendedWaitUntil:
+    visible: { id: "autoAssign.day.*" }
+    timeout: 120000
+- assertVisible:
+    id: "autoAssign.confirm"
+    enabled: true
+# Quitar → nothing left to schedule; Incluir → back.
+- tapOn: { id: "autoAssign.skip.*" }
+- assertVisible:
+    id: "autoAssign.confirm"
+    enabled: false
+- tapOn: { id: "autoAssign.skip.*" }
+- assertVisible:
+    id: "autoAssign.confirm"
+    enabled: true
+# Cambiar → picker on top with the current outfit marked; picking returns.
+- tapOn: { id: "autoAssign.change.*" }
+- assertVisible:
+    id: "autoAssign.swapOption"
+    selected: true
+- tapOn:
+    id: "autoAssign.swapOption"
+    index: 0
+- extendedWaitUntil:
+    notVisible: { id: "autoAssign.swapOption" }
+    timeout: 5000
+- assertVisible: ".*(Elegido por ti|Picked by you).*"
+# Back to the picker and dismiss it with Android back → still on the proposal.
+- tapOn: { id: "autoAssign.change.*" }
+- back
+- assertVisible: { id: "autoAssign.confirm" }
+# Volver discards the proposal.
+- tapOn: { id: "autoAssign.back" }
+- assertVisible: { id: "autoAssign.dayCount" }
+- back

@@ -25,19 +25,20 @@ function UsersTab({ data }: { data: AmbassadorSelf }) {
     <Section
       title={t('circle.tabUsers')}
       action={
-        <Text style={[styles.count, { color: c.textSecondary }]}>
+        <Text testID="circle.users.count" style={[styles.count, { color: c.textSecondary }]}>
           {data.totals.activeSubscribers}/{data.totals.subscribers}
         </Text>
       }
     >
       {data.users.length === 0 ? (
-        <Text style={[styles.empty, { color: c.textSecondary }]}>{t('circle.subscribersEmpty')}</Text>
+        <Text testID="circle.users.empty" style={[styles.empty, { color: c.textSecondary }]}>{t('circle.subscribersEmpty')}</Text>
       ) : (
         data.users.map((user, index) => (
           <View
             // The view carries no id (only an alias), as in zena.
             // eslint-disable-next-line react/no-array-index-key
             key={index}
+            testID="circle.user"
             style={[
               styles.row,
               index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.divider },

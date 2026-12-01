@@ -1,0 +1,10 @@
+# E1 — a non-ambassador has no Círculo in the drawer.
+appId: com.goryuzmobile
+name: "E1 Círculo hidden for non-ambassadors"
+tags: [regular, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- tapOn: { id: "nav.menu" }
+- assertVisible: { id: "drawer.community" }
+- assertNotVisible: { id: "drawer.circle" }
+- back

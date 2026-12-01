@@ -68,6 +68,7 @@ function OutfitCard({
   return (
     <View style={[styles.card, { backgroundColor: s.outfitCardBackground, borderColor: s.outfitCardBorder }]}>
       <Touchable
+        testID="outfit.open"
         onPress={onOpen}
         borderRadius={0}
         accessibilityLabel={`${t('styles.detailView')}: ${outfit.name}`}
@@ -177,11 +178,12 @@ function OutfitCard({
         )}
 
         <View style={styles.actions}>
-          <Touchable onPress={onTags} borderRadius={8} accessibilityLabel={t('styles.actionTags')} style={styles.action}>
+          <Touchable testID="outfit.action.tags" onPress={onTags} borderRadius={8} accessibilityLabel={t('styles.actionTags')} style={styles.action}>
             <TagIcon size={15} color={s.toneTags} />
           </Touchable>
           {isBeauty ? (
             <Touchable
+              testID="outfit.action.techSheet"
               onPress={onTechSheet}
               borderRadius={8}
               accessibilityLabel={t('styles.techSheetAction')}
@@ -191,6 +193,7 @@ function OutfitCard({
             </Touchable>
           ) : isWearable ? (
             <Touchable
+              testID="outfit.action.schedule"
               onPress={onSchedule}
               borderRadius={8}
               accessibilityLabel={t('styles.actionSchedule')}
@@ -205,6 +208,7 @@ function OutfitCard({
           ) : null}
           {outfit.kind !== 'capsule' && (
           <Touchable
+            testID="outfit.action.tryOn"
             onPress={onTryOn}
             disabled={isDressing}
             borderRadius={8}
@@ -218,7 +222,7 @@ function OutfitCard({
             )}
           </Touchable>
           )}
-          <Touchable onPress={onDelete} borderRadius={8} accessibilityLabel={t('styles.actionDelete')} style={styles.action}>
+          <Touchable testID="outfit.action.delete" onPress={onDelete} borderRadius={8} accessibilityLabel={t('styles.actionDelete')} style={styles.action}>
             <TrashIcon size={15} color={s.actionDangerText} />
           </Touchable>
         </View>

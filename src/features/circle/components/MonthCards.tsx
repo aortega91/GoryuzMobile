@@ -54,7 +54,9 @@ export function MonthEarningsCard({ data, month }: { data: AmbassadorSelf; month
       ))}
       <View style={[styles.totalRow, { borderTopColor: c.divider }]}>
         <Text style={[styles.totalLabel, { color: c.textPrimary }]}>{t('circle.monthTotal')}</Text>
-        <Text style={[styles.total, { color: c.success.text }]}>{money(totalCents, month.currency)}</Text>
+        <Text testID="circle.monthTotal" style={[styles.total, { color: c.success.text }]}>
+          {money(totalCents, month.currency)}
+        </Text>
       </View>
       {!month.closed && upcoming > 0 && (
         <Text style={[styles.note, { backgroundColor: c.tileBackground, color: c.textSecondary }]}>

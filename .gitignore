@@ -140,3 +140,6 @@ storybook-static/
 
 # Detox E2E
 artifacts/
+
+# Maestro reports
+.maestro/out/

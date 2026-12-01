@@ -25,7 +25,9 @@ function Collapsible({
   open,
   onToggle,
   children,
+  testID,
 }: {
+  testID?: string;
   title: string;
   summary: string;
   open: boolean;
@@ -35,7 +37,13 @@ function Collapsible({
   const c = useCircleTheme().circle;
   return (
     <View style={[styles.collapsible, { backgroundColor: c.sectionBackground, borderColor: c.sectionBorder }]}>
-      <Touchable onPress={onToggle} borderRadius={24} style={styles.collapsibleHeader}>
+      <Touchable
+        testID={testID}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        borderRadius={24}
+        style={styles.collapsibleHeader}
+      >
         <Text style={[styles.collapsibleTitle, { color: c.textPrimary }]}>{title}</Text>
         <View style={styles.collapsibleRight}>
           <Text style={[styles.collapsibleSummary, { color: c.textSecondary }]}>{summary}</Text>
@@ -78,10 +86,11 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
     <View style={styles.stack}>
       {/* Bank details on top: it's where the money goes. */}
       <View style={styles.bankRow}>
-        <Text style={[styles.bankText, { color: c.textSecondary }]} numberOfLines={1}>
+        <Text testID="wallet.bank" style={[styles.bankText, { color: c.textSecondary }]} numberOfLines={1}>
           {hasBank ? `${data.bank.bankName} · ${maskClabe(data.bank.clabe)}` : t('circle.bankMissing')}
         </Text>
         <Touchable
+          testID="wallet.bankButton"
           onPress={() => setBankOpen(true)}
           borderRadius={20}
           style={[styles.bankBtn, { backgroundColor: c.sectionBackground, borderColor: c.inputBorder }]}
@@ -94,7 +103,7 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
       </View>
 
       {(!contractSigned || !hasBank) && (
-        <View style={[styles.warning, { backgroundColor: c.warning.background, borderColor: c.warning.border }]}>
+        <View testID="wallet.payoutBlocked" style={[styles.warning, { backgroundColor: c.warning.background, borderColor: c.warning.border }]}>
           <Text style={[styles.warningTitle, { color: c.warning.text }]}>{t('circle.payoutBlocked')}</Text>
           {!contractSigned && (
             <Text style={[styles.warningItem, { color: c.warning.text }]}>· {t('circle.payoutNeedsContract')}</Text>
@@ -108,7 +117,7 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
       {wallets.map(wallet => (
         <Section key={wallet.currency}>
           <Text style={[styles.earnedLabel, { color: c.textSecondary }]}>{t('circle.earned')}</Text>
-          <Text style={[styles.earned, { color: c.textPrimary }]}>{money(wallet.earnedCents, wallet.currency)}</Text>
+          <Text testID="wallet.earned" style={[styles.earned, { color: c.textPrimary }]}>{money(wallet.earnedCents, wallet.currency)}</Text>
           <View style={[circleStyles.tileGrid, styles.walletTiles]}>
             <Tile
               style={circleStyles.tileHalf}
@@ -132,6 +141,7 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
       {thisMonth && <MonthEarningsCard data={data} month={thisMonth} />}
 
       <Collapsible
+        testID="wallet.movements"
         title={t('circle.movements')}
         summary={money(earningsTotal)}
         open={earningsOpen}
@@ -139,6 +149,7 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
       >
         <View style={styles.filterRow}>
           <MonthFilter
+            testID="wallet.movementsMonth"
             months={data.months}
             value={earningsMonth}
             onChange={setEarningsMonth}
@@ -173,6 +184,7 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
       </Collapsible>
 
       <Collapsible
+        testID="wallet.payouts"
         title={t('circle.payouts')}
         summary={money(payoutsTotal)}
         open={payoutsOpen}
@@ -180,6 +192,7 @@ function WalletTab({ data }: { data: AmbassadorSelf }) {
       >
         <View style={styles.filterRow}>
           <MonthFilter
+            testID="wallet.payoutsMonth"
             months={data.months}
             value={payoutsMonth}
             onChange={setPayoutsMonth}

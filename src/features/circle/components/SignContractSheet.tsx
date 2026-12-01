@@ -92,6 +92,7 @@ function SignContractSheet({ contract, defaultName, onClose }: Props) {
             <View>
               <Text style={[styles.label, { color: c.textPrimary }]}>1. {t('circle.signName')}</Text>
               <TextInput
+                testID="sign.name"
                 value={name}
                 onChangeText={setName}
                 editable={!saving}
@@ -111,6 +112,7 @@ function SignContractSheet({ contract, defaultName, onClose }: Props) {
                 </Text>
                 {hasInk && (
                   <Touchable
+                    testID="sign.clear"
                     onPress={() => padRef.current?.clear()}
                     borderRadius={8}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -135,6 +137,7 @@ function SignContractSheet({ contract, defaultName, onClose }: Props) {
                   />
                 )}
                 <Touchable
+                  testID="sign.selfie"
                   onPress={takeSelfie}
                   disabled={saving}
                   borderRadius={12}
@@ -149,6 +152,8 @@ function SignContractSheet({ contract, defaultName, onClose }: Props) {
             </View>
 
             <Touchable
+              testID="sign.accept"
+              accessibilityState={{ checked: accepted }}
               onPress={() => setAccepted(v => !v)}
               disabled={saving}
               borderRadius={16}
@@ -172,6 +177,7 @@ function SignContractSheet({ contract, defaultName, onClose }: Props) {
           </ScrollView>
 
           <Touchable
+            testID="sign.submit"
             onPress={submit}
             disabled={!ready || saving}
             borderRadius={16}

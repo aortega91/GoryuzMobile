@@ -108,7 +108,7 @@ function TaskCard({ task, evidences, canUpload }: Props) {
   };
 
   return (
-    <View style={[styles.card, { borderColor: c.sectionBorder }]}>
+    <View testID={`task.${task.id}`} style={[styles.card, { borderColor: c.sectionBorder }]}>
       <View style={styles.head}>
         <View
           style={[
@@ -173,6 +173,7 @@ function TaskCard({ task, evidences, canUpload }: Props) {
                     <ActivityIndicator size="small" color={c.loader} style={styles.removeBtn} />
                   ) : (
                     <Touchable
+                      testID="task.remove"
                       onPress={() => remove(evidence.id)}
                       disabled={removingId !== null}
                       borderRadius={16}
@@ -187,6 +188,7 @@ function TaskCard({ task, evidences, canUpload }: Props) {
               </>
             ) : canUpload && index === firstEmpty ? (
               <Touchable
+                testID={`task.upload.${task.id}`}
                 onPress={() => setPicking(true)}
                 disabled={uploading}
                 borderRadius={12}
@@ -237,7 +239,7 @@ function TaskCard({ task, evidences, canUpload }: Props) {
         </View>
       )}
 
-      {!!error && <Text style={[styles.error, { color: c.danger.text }]}>{error}</Text>}
+      {!!error && <Text testID="task.error" style={[styles.error, { color: c.danger.text }]}>{error}</Text>}
 
       {picking && (
         <PhotoSourceSheet

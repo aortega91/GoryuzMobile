@@ -1,0 +1,12 @@
+# Debug builds show a LogBox banner ("Open debugger to view warnings") over the
+# bottom of the screen. Close it with its × so it doesn't cover the tab bars.
+# The point is for the Pixel 5 (1080×2340); tapping the banner itself would open
+# the log inspector instead.
+appId: com.goryuzmobile
+---
+- runFlow:
+    when:
+      visible: "Open debugger to view warnings."
+    commands:
+      - tapOn:
+          point: "92%,89%"

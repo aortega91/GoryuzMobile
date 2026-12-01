@@ -103,6 +103,7 @@ function BankSheet({ data, onClose }: { data: AmbassadorSelf; onClose: () => voi
           <View>
             <Text style={[styles.label, { color: c.textPrimary }]}>{t('circle.bankHolder')}</Text>
             <TextInput
+              testID="bank.holder"
               value={holder}
               onChangeText={setHolder}
               editable={!saving}
@@ -115,6 +116,7 @@ function BankSheet({ data, onClose }: { data: AmbassadorSelf; onClose: () => voi
           <View>
             <Text style={[styles.label, { color: c.textPrimary }]}>{t('circle.bankClabe')}</Text>
             <TextInput
+              testID="bank.clabe"
               value={formatClabe(form.digits)}
               onChangeText={value => setClabe(normalizeClabe(value).slice(0, 18))}
               editable={!saving}
@@ -131,13 +133,20 @@ function BankSheet({ data, onClose }: { data: AmbassadorSelf; onClose: () => voi
           {form.clabeOk && !form.detectedBank && (
             <View>
               <Text style={[styles.label, { color: c.textPrimary }]}>{t('circle.bankName')}</Text>
-              <TextInput value={bankName} onChangeText={setBankName} editable={!saving} style={inputStyle()} />
+              <TextInput
+                testID="bank.bankName"
+                value={bankName}
+                onChangeText={setBankName}
+                editable={!saving}
+                style={inputStyle()}
+              />
             </View>
           )}
 
           <View>
             <Text style={[styles.label, { color: c.textPrimary }]}>{t('circle.bankRfc')}</Text>
             <TextInput
+              testID="bank.rfc"
               value={rfc}
               onChangeText={value => setRfc(value.toUpperCase())}
               editable={!saving}
@@ -155,6 +164,7 @@ function BankSheet({ data, onClose }: { data: AmbassadorSelf; onClose: () => voi
         </ScrollView>
 
         <Touchable
+          testID="bank.save"
           onPress={save}
           disabled={!form.ready || saving}
           borderRadius={16}

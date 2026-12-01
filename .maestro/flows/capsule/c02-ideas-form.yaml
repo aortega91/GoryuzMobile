@@ -1,0 +1,65 @@
+# C2 / C3 / C8 (form part) — Crear ideas: category pills with Casual
+# preselected, single selection, the colour switch, the count and the cost
+# (10 gems per idea). Doesn't generate anything.
+appId: com.goryuzmobile
+name: "C2 Crear ideas form"
+tags: [any-account, capsule]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: styles
+- tapOn: { id: "styles.tab.looks" }
+- tapOn: { id: "styles.create" }
+- tapOn: { id: "styles.create.outfits" }
+- tapOn: { id: "styles.method.ideas" }
+- assertVisible: { id: "ideas.occasion" }
+# Casual is the default category, and only one is on at a time.
+- assertVisible:
+    id: "ideas.category.casual"
+    selected: true
+- assertVisible:
+    id: "ideas.category.work"
+    selected: false
+- tapOn: { id: "ideas.category.work" }
+- assertVisible:
+    id: "ideas.category.work"
+    selected: true
+- assertVisible:
+    id: "ideas.category.casual"
+    selected: false
+- assertVisible: { id: "ideas.category.date" }
+- assertVisible: { id: "ideas.category.party" }
+- assertVisible: { id: "ideas.category.sport" }
+- assertVisible: { id: "ideas.category.travel" }
+- assertVisible: { id: "ideas.category.home" }
+# Colour switch is there (on or off depends on the account's colorimetry: C3).
+- assertVisible: { id: "ideas.colorSwitch" }
+# Count 2 by default → 20 gems; 1 → 10; 4 → 40.
+- assertVisible:
+    id: "ideas.count.2"
+    selected: true
+- assertVisible:
+    text: "20"
+    childOf: { id: "ideas.generate" }
+- tapOn: { id: "ideas.count.1" }
+- assertVisible:
+    text: "10"
+    childOf: { id: "ideas.generate" }
+- tapOn: { id: "ideas.count.4" }
+- assertVisible:
+    text: "40"
+    childOf: { id: "ideas.generate" }
+# No prompt yet → can't generate.
+- assertVisible:
+    id: "ideas.generate"
+    enabled: false
+- tapOn: { id: "ideas.occasion" }
+- inputText: "Cena de trabajo"
+- hideKeyboard
+- assertVisible:
+    id: "ideas.generate"
+    enabled: true
+- tapOn: { id: "ideas.back" }
+- assertNotVisible: { id: "ideas.occasion" }

@@ -172,7 +172,13 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={busy ? undefined : onClose}>
       <SafeAreaView style={[styles.root, { backgroundColor: s.background }]} edges={['top', 'bottom']}>
         <View style={[styles.header, { borderBottomColor: s.modalBorder }]}>
-          <Touchable onPress={onClose} disabled={busy} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} borderRadius={20}>
+          <Touchable
+            testID="ideas.back"
+            onPress={onClose}
+            disabled={busy}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            borderRadius={20}
+          >
             <ArrowLeftIcon size={22} color={s.headerTitle} />
           </Touchable>
           <LightbulbIcon size={20} color={s.toneIdeas} />
@@ -188,6 +194,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
           <View style={styles.block}>
             <Text style={[styles.label, { color: s.modalTitle }]}>{t('styles.ideasOccasionLabel')}</Text>
             <TextInput
+              testID="ideas.occasion"
               value={occasion}
               onChangeText={setOccasion}
               multiline
@@ -213,6 +220,8 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
                 return (
                   <Touchable
                     key={option}
+                    testID={`ideas.category.${option}`}
+                    accessibilityState={{ selected: isOn }}
                     onPress={() => setCapsuleCategory(option)}
                     disabled={busy}
                     borderRadius={16}
@@ -244,6 +253,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
               </Text>
             </View>
             <Switch
+              testID="ideas.colorSwitch"
               value={colorOn}
               disabled={!hasColorAnalysis || busy}
               onValueChange={setUseColorAnalysis}
@@ -263,6 +273,8 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
                 return (
                   <Touchable
                     key={n}
+                    testID={`ideas.count.${n}`}
+                    accessibilityState={{ selected: active }}
                     onPress={() => setCount(n)}
                     disabled={busy}
                     borderRadius={12}
@@ -299,6 +311,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
               </View>
             ) : (
               <Touchable
+                testID="ideas.reference"
                 onPress={() => setPickingPhoto(true)}
                 disabled={busy}
                 borderRadius={12}
@@ -312,7 +325,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
           </View>
 
           {error && (
-            <Text style={[styles.error, { color: s.actionDangerText, backgroundColor: s.buttonDanger }]}>{error}</Text>
+            <Text testID="ideas.error" style={[styles.error, { color: s.actionDangerText, backgroundColor: s.buttonDanger }]}>{error}</Text>
           )}
 
           {images.length > 0 && (
@@ -324,6 +337,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
                 </View>
               ) : savedCount !== null && savedCount > 0 ? (
                 <View
+                  testID="ideas.status.saved"
                   style={[styles.status, styles.statusBordered, { backgroundColor: s.ideasSavedBackground, borderColor: s.ideasSavedBorder }]}
                 >
                   <CircleCheckIcon size={14} color={s.ideasSavedText} />
@@ -334,6 +348,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
                     })}
                   </Text>
                   <Touchable
+                    testID="ideas.viewCapsule"
                     onPress={onViewCapsule}
                     borderRadius={8}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -370,6 +385,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
 
         <View style={[styles.footer, { borderTopColor: s.modalBorder }]}>
           <Touchable
+            testID="ideas.generate"
             onPress={handleGenerate}
             disabled={!canGenerate}
             borderRadius={16}

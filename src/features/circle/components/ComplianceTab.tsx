@@ -30,6 +30,7 @@ function ComplianceTab({ data }: { data: AmbassadorSelf }) {
   return (
     <View style={styles.stack}>
       <Touchable
+        testID="circle.rules"
         onPress={() => setRulesOpen(true)}
         borderRadius={16}
         style={[styles.rules, { backgroundColor: c.accentSoftBackground, borderColor: c.accentSoftBorder }]}
@@ -49,7 +50,7 @@ function ComplianceTab({ data }: { data: AmbassadorSelf }) {
       />
 
       <Section title={t('circle.tasks')}>
-        <Text style={[styles.hint, { color: c.textSecondary }]}>
+        <Text testID={isCurrent ? 'circle.monthOpen' : 'circle.monthClosed'} style={[styles.hint, { color: c.textSecondary }]}>
           {isCurrent ? t('circle.evidenceHint') : t('circle.monthClosed')}
         </Text>
         {current.tasks.length === 0 ? (
@@ -70,6 +71,7 @@ function ComplianceTab({ data }: { data: AmbassadorSelf }) {
         )}
         {current.tasks.length > 0 && (
           <Text
+            testID={current.tasksMet ? 'circle.tasksMet' : 'circle.tasksPending'}
             style={[styles.met, { color: current.tasksMet ? c.success.text : c.warning.text }]}
           >
             {current.tasksMet ? t('circle.tasksMet') : t('circle.tasksPending')}

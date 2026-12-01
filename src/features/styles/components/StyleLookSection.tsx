@@ -71,7 +71,7 @@ function StyleLookSection({ image }: Props) {
       <Text style={[styles.hint, { color: s.modalSubtitle }]}>{t('styles.styleLookHint')}</Text>
 
       {image ? (
-        <View style={[styles.card, { backgroundColor: s.styleLookBackground, borderColor: s.styleLookBorder }]}>
+        <View testID="styleLook.card" style={[styles.card, { backgroundColor: s.styleLookBackground, borderColor: s.styleLookBorder }]}>
           <AuthedImage data={image} style={styles.thumb} resizeMode="cover" />
           <Text style={[styles.ready, { color: s.styleLookText }]}>{t('styles.styleLookReady')}</Text>
           <View style={styles.actions}>
@@ -80,6 +80,7 @@ function StyleLookSection({ image }: Props) {
             ) : (
               <>
                 <Touchable
+                  testID="styleLook.replace"
                   onPress={() => setPicking(true)}
                   borderRadius={8}
                   style={[
@@ -92,6 +93,7 @@ function StyleLookSection({ image }: Props) {
                   </Text>
                 </Touchable>
                 <Touchable
+                  testID="styleLook.remove"
                   onPress={() => save('')}
                   borderRadius={8}
                   style={[
@@ -107,6 +109,7 @@ function StyleLookSection({ image }: Props) {
         </View>
       ) : (
         <Touchable
+          testID="styleLook.add"
           onPress={() => setPicking(true)}
           disabled={isSaving}
           borderRadius={12}
@@ -121,7 +124,7 @@ function StyleLookSection({ image }: Props) {
         </Touchable>
       )}
 
-      {error && <Text style={[styles.error, { color: s.actionDangerText }]}>{error}</Text>}
+      {error && <Text testID="styleLook.error" style={[styles.error, { color: s.actionDangerText }]}>{error}</Text>}
 
       {picking && (
         <PhotoSourceSheet

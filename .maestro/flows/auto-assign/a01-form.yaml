@@ -1,0 +1,72 @@
+# A1 / A3 / A4 / A5 (cost part) — the wand opens Auto-asignar; the day stepper
+# goes 1..14 with its ends disabled, the 3/5/Semana chips follow it, and the
+# button costs 5 gems per day. Nothing is requested.
+# Needs a VIP account with saved outfits and no day already full in the next 14.
+appId: com.goryuzmobile
+name: "A1 Auto-asignar form"
+tags: [any-account, auto-assign]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: schedule
+- tapOn: { id: "schedule.autoAssign" }
+- assertVisible: { id: "autoAssign.startDate" }
+- assertVisible: { id: "autoAssign.available" }
+- assertVisible: { id: "autoAssign.range" }
+# 3 days by default → 15 gems.
+- assertVisible:
+    id: "autoAssign.dayCount"
+    text: "3"
+- assertVisible:
+    id: "autoAssign.quick.3"
+    selected: true
+- assertVisible:
+    text: "15"
+    childOf: { id: "autoAssign.propose" }
+- tapOn: { id: "autoAssign.plus" }
+- assertVisible:
+    id: "autoAssign.dayCount"
+    text: "4"
+- assertVisible:
+    id: "autoAssign.quick.3"
+    selected: false
+- tapOn: { id: "autoAssign.quick.7" }
+- assertVisible:
+    id: "autoAssign.dayCount"
+    text: "7"
+- assertVisible:
+    id: "autoAssign.quick.7"
+    selected: true
+- assertVisible:
+    text: "35"
+    childOf: { id: "autoAssign.propose" }
+# Lower end: 1 day, minus disabled.
+- repeat:
+    times: 6
+    commands:
+      - tapOn: { id: "autoAssign.minus" }
+- assertVisible:
+    id: "autoAssign.dayCount"
+    text: "1"
+- assertVisible:
+    id: "autoAssign.minus"
+    enabled: false
+# Upper end: 14 days, plus disabled.
+- repeat:
+    times: 13
+    commands:
+      - tapOn: { id: "autoAssign.plus" }
+- assertVisible:
+    id: "autoAssign.dayCount"
+    text: "14"
+- assertVisible:
+    id: "autoAssign.plus"
+    enabled: false
+- assertVisible:
+    text: "70"
+    childOf: { id: "autoAssign.propose" }
+- assertVisible: { id: "autoAssign.motive" }
+- back
+- assertNotVisible: { id: "autoAssign.dayCount" }

@@ -1,0 +1,35 @@
+# E18 / E19 / E20 / E22 — Billetera: bank row and button, the payout notice
+# when something's missing, the wallet card, Ganancias open with its month
+# filter, Historial de pagos closed until tapped.
+appId: com.goryuzmobile
+name: "E18 Billetera"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "circle.tab.wallet" }
+- assertVisible: { id: "wallet.bank" }
+- assertVisible: { id: "wallet.bankButton" }
+- runFlow:
+    when:
+      visible: ".*(Sin datos bancarios|No bank details).*"
+    commands:
+      - assertVisible: { id: "wallet.payoutBlocked" }
+- assertVisible: { id: "wallet.earned" }
+- scrollUntilVisible:
+    element: { id: "wallet.movementsMonth" }
+    direction: DOWN
+- assertVisible: { id: "wallet.movements" }
+- scrollUntilVisible:
+    element: { id: "wallet.payouts" }
+    direction: DOWN
+- assertNotVisible: { id: "wallet.payoutsMonth" }
+- tapOn: { id: "wallet.payouts" }
+- scrollUntilVisible:
+    element: { id: "wallet.payoutsMonth" }
+    direction: DOWN
+- tapOn: { id: "wallet.payouts" }
+- assertNotVisible: { id: "wallet.payoutsMonth" }

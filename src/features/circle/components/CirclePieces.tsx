@@ -67,15 +67,17 @@ export function Tile({
   value,
   tone,
   style,
+  testID,
 }: {
   label: string;
   value: React.ReactNode;
   tone?: string;
   style?: object;
+  testID?: string;
 }) {
   const c = useCircleTheme().circle;
   return (
-    <View style={[styles.tile, { backgroundColor: c.tileBackground }, style]}>
+    <View testID={testID} style={[styles.tile, { backgroundColor: c.tileBackground }, style]}>
       <Text style={[styles.tileLabel, { color: c.textSecondary }]} numberOfLines={1}>
         {label}
       </Text>

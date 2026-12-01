@@ -55,6 +55,7 @@ function PhotoSourceSheet({
           {options.map(({ source, label, Icon }) => (
             <Touchable
               key={source}
+              testID={`photoSource.${source}`}
               onPress={() => pick(source)}
               disabled={isPicking}
               borderRadius={14}

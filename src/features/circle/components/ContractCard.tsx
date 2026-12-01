@@ -53,7 +53,7 @@ function ContractCard({ data }: { data: AmbassadorSelf }) {
     return (
       <View style={box}>
         {header()}
-        <Text style={[styles.text, { color: c.textSecondary }]}>{t('circle.contractNone')}</Text>
+        <Text testID="contract.none" style={[styles.text, { color: c.textSecondary }]}>{t('circle.contractNone')}</Text>
       </View>
     );
   }
@@ -65,7 +65,7 @@ function ContractCard({ data }: { data: AmbassadorSelf }) {
   return (
     <View style={box}>
       {header(
-        <View style={[styles.badge, { backgroundColor: tone.background }]}>
+        <View testID={signed ? 'contract.status.signed' : 'contract.status.pending'} style={[styles.badge, { backgroundColor: tone.background }]}>
           <Text style={[styles.badgeText, { color: tone.text }]}>
             {signed ? t('circle.contractSigned') : t('circle.contractPending')}
           </Text>
@@ -98,6 +98,7 @@ function ContractCard({ data }: { data: AmbassadorSelf }) {
 
       <View style={styles.actions}>
         <Touchable
+          testID="contract.open"
           onPress={() => setViewing(current)}
           borderRadius={16}
           style={[styles.outlineBtn, { borderColor: c.inputBorder }]}
@@ -110,6 +111,7 @@ function ContractCard({ data }: { data: AmbassadorSelf }) {
         {!signed && (
           <>
             <Touchable
+              testID="contract.sign"
               onPress={() => setSigning(true)}
               disabled={!downloaded}
               borderRadius={16}

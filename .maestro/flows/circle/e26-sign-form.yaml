@@ -1,0 +1,34 @@
+# E26 (form part) — the sign sheet: name prefilled, drawing shows "Borrar",
+# Borrar clears it, the acceptance toggles, and Firmar stays disabled without
+# the selfie. The selfie and the actual signing are manual (camera).
+# Needs a pending contract that has already been opened (E25).
+appId: com.goryuzmobile
+name: "E26 Sign sheet form (no submit)"
+tags: [ambassador, circle, writes-data]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "contract.sign" }
+- assertVisible: { id: "sign.name" }
+- assertNotVisible: { id: "sign.clear" }
+- swipe:
+    from: { id: "sign.pad" }
+    direction: RIGHT
+- assertVisible: { id: "sign.clear" }
+- tapOn: { id: "sign.clear" }
+- assertNotVisible: { id: "sign.clear" }
+- swipe:
+    from: { id: "sign.pad" }
+    direction: LEFT
+- tapOn: { id: "sign.accept" }
+- assertVisible:
+    id: "sign.accept"
+    checked: true
+- assertVisible:
+    id: "sign.submit"
+    enabled: false
+- assertVisible: { id: "sign.selfie" }
+- back

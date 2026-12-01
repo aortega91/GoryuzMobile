@@ -1,0 +1,53 @@
+# E23 — the bank sheet's live checks, without saving: missing digits, a wrong
+# check digit, a valid BBVA CLABE (bank detected), an unknown bank code asking
+# for the name, and an invalid RFC blocking the save. Closes without saving.
+appId: com.goryuzmobile
+name: "E23 Bank sheet validation (no save)"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "circle.tab.wallet" }
+- tapOn: { id: "wallet.bankButton" }
+- assertVisible: { id: "bank.holder" }
+- tapOn: { id: "bank.clabe" }
+- eraseText: 30
+- inputText: "0121"
+- assertVisible: "(Faltan 14 dígitos\\.|14 digits missing\\.)"
+- assertVisible:
+    id: "bank.save"
+    enabled: false
+# Wrong check digit
+- eraseText: 30
+- inputText: "012180000118359712"
+- assertVisible: ".*(no es válida|isn't valid).*"
+- assertVisible:
+    id: "bank.save"
+    enabled: false
+# Valid BBVA CLABE → bank detected, grouped 3-3-11-1
+- eraseText: 30
+- inputText: "012180000118359713"
+- assertVisible: "BBVA México"
+- assertVisible:
+    id: "bank.clabe"
+    text: "012 180 00011835971 3"
+- assertNotVisible: { id: "bank.bankName" }
+# Unknown bank code → the name is asked by hand
+- eraseText: 30
+- inputText: "032180000118359719"
+- assertVisible: "(CLABE válida|Valid CLABE)"
+- assertVisible: { id: "bank.bankName" }
+# Invalid RFC blocks saving
+- tapOn: { id: "bank.rfc" }
+- eraseText: 20
+- inputText: "XX"
+- assertVisible: ".*(RFC no es válido|RFC isn't valid).*"
+- assertVisible:
+    id: "bank.save"
+    enabled: false
+- hideKeyboard
+- back
+- assertNotVisible: { id: "bank.holder" }

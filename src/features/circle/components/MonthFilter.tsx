@@ -17,13 +17,14 @@ interface Props {
   title: string;
   /** Offer "Todos los meses" first */
   allowAll?: boolean;
+  testID?: string;
 }
 
 /**
  * zena `MonthFilter`: a pill showing the selected month that opens a sheet
  * with the months of the history (newest first), plus "Todos los meses".
  */
-function MonthFilter({ months, value, onChange, title, allowAll }: Props) {
+function MonthFilter({ months, value, onChange, title, allowAll, testID = 'monthFilter' }: Props) {
   const { t, monthLabel } = useCircleFormat();
   const c = useCircleTheme().circle;
   const sheetRef = useRef<BottomSheetHandle>(null);
@@ -38,6 +39,7 @@ function MonthFilter({ months, value, onChange, title, allowAll }: Props) {
   return (
     <>
       <Touchable
+        testID={testID}
         onPress={() => setOpen(true)}
         borderRadius={12}
         style={[styles.trigger, { backgroundColor: c.inputBackground, borderColor: c.inputBorder }]}
@@ -58,6 +60,8 @@ function MonthFilter({ months, value, onChange, title, allowAll }: Props) {
                 return (
                   <Touchable
                     key={option.value}
+                    testID={`monthFilter.option.${option.value}`}
+                    accessibilityState={{ selected: isSelected }}
                     onPress={() => sheetRef.current?.close(() => onChange(option.value))}
                     borderRadius={12}
                     style={[styles.option, isSelected && { backgroundColor: c.accentSoftBackground }]}

@@ -1,0 +1,29 @@
+# C1 — Atuendos shows the 7 kind tabs, Cápsula last, and it can be selected.
+appId: com.goryuzmobile
+name: "C1 Cápsula tab in Atuendos"
+tags: [any-account, capsule]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: styles
+- tapOn:
+    id: "styles.tab.looks"
+- assertVisible:
+    id: "styles.kind.all"
+    selected: true
+- assertVisible: { id: "styles.kind.outfit" }
+- assertVisible: { id: "styles.kind.hair" }
+- assertVisible: { id: "styles.kind.nails" }
+- assertVisible: { id: "styles.kind.makeup" }
+- assertVisible: { id: "styles.kind.mix" }
+- assertVisible: { id: "styles.kind.capsule" }
+- tapOn:
+    id: "styles.kind.capsule"
+- assertVisible:
+    id: "styles.kind.capsule"
+    selected: true
+- assertVisible:
+    id: "styles.kind.all"
+    selected: false

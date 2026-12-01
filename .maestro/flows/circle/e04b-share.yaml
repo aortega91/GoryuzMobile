@@ -1,0 +1,16 @@
+# E4 (share) — the share button opens Android's share sheet.
+appId: com.goryuzmobile
+name: "E4b Share referral link"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "circle.share" }
+- extendedWaitUntil:
+    visible: ".*GORYUZ.*"
+    timeout: 5000
+- back
+- assertVisible: { id: "circle.code" }

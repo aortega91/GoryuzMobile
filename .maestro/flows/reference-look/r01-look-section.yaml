@@ -1,0 +1,32 @@
+# R1 / R2 (sheet part) — "Cómo me visto" has the "Adjunta un look" block, and
+# its button opens the camera/gallery sheet. Picking a photo is manual.
+appId: com.goryuzmobile
+name: "R1 Adjunta un look"
+tags: [any-account, reference-look]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: styles
+- tapOn: { id: "styles.tab.prompt" }
+- scrollUntilVisible:
+    element:
+      id: "styleLook.(add|card)"
+    direction: DOWN
+# Empty → dashed add button; with a look → card with Cambiar / Quitar.
+- runFlow:
+    when:
+      visible: { id: "styleLook.add" }
+    commands:
+      - tapOn: { id: "styleLook.add" }
+- runFlow:
+    when:
+      visible: { id: "styleLook.card" }
+    commands:
+      - assertVisible: { id: "styleLook.remove" }
+      - tapOn: { id: "styleLook.replace" }
+- assertVisible: { id: "photoSource.camera" }
+- assertVisible: { id: "photoSource.gallery" }
+- back
+- assertNotVisible: { id: "photoSource.camera" }

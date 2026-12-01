@@ -1,0 +1,56 @@
+# E7 / E8 / E13 / E14 / E15 / E16 — rules sheet, month picker, open vs closed
+# month (a closed month has no upload buttons), tasks footer, month total.
+appId: com.goryuzmobile
+name: "E7 Cumplimiento"
+tags: [ambassador, circle]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "circle.tab.compliance" }
+# Rules sheet
+- tapOn: { id: "circle.rules" }
+- assertVisible: "(Cómo ganas|How you earn)"
+- back
+- assertNotVisible: "(Cómo ganas|How you earn)"
+# Current month is open (if the program has tasks this month).
+- assertVisible: { id: "circle.monthOpen" }
+- runFlow:
+    when:
+      visible: { id: "task.*" }
+    commands:
+      - assertVisible: { id: "circle.(tasksMet|tasksPending)" }
+- scrollUntilVisible:
+    element: { id: "circle.monthTotal" }
+    direction: DOWN
+- assertVisible: "(Bono por suscriptores nuevos|New subscribers bonus).*"
+# An older month, when there is one, is read-only.
+- scrollUntilVisible:
+    element: { id: "monthFilter" }
+    direction: UP
+- tapOn: { id: "monthFilter" }
+- assertVisible:
+    id: "monthFilter.option.*"
+    index: 0
+    selected: true
+- runFlow:
+    when:
+      visible:
+        id: "monthFilter.option.*"
+        index: 1
+    commands:
+      - tapOn:
+          id: "monthFilter.option.*"
+          index: 1
+      - extendedWaitUntil:
+          visible: { id: "circle.monthClosed" }
+          timeout: 5000
+      - assertNotVisible: { id: "task.upload.*" }
+      - assertNotVisible: { id: "task.remove" }
+- runFlow:
+    when:
+      visible: { id: "monthFilter.option.*" }
+    commands:
+      - back

@@ -1,0 +1,25 @@
+# E6 — "Tus datos": fills an EMPTY field once (it can't be changed from the app
+# afterwards). Set FIELD (instagram | tiktok | phone) and VALUE.
+#   maestro test flows/circle/e06-your-data.yaml -e FIELD=tiktok -e VALUE=maestro_qa
+appId: com.goryuzmobile
+name: "E6 Fill a missing Tus datos field (irreversible)"
+tags: [ambassador, circle, writes-data, manual]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- scrollUntilVisible:
+    element: { id: "circle.field.${FIELD}" }
+    direction: DOWN
+- assertVisible:
+    id: "circle.saveData"
+    enabled: false
+- tapOn: { id: "circle.field.${FIELD}" }
+- inputText: "${VALUE}"
+- hideKeyboard
+- tapOn: { id: "circle.saveData" }
+- extendedWaitUntil:
+    notVisible: { id: "circle.field.${FIELD}" }
+    timeout: 15000

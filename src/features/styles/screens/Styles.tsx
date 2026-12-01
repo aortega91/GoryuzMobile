@@ -528,6 +528,8 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           return (
             <Touchable
               key={tab.id}
+              testID={`styles.kind.${tab.id}`}
+              accessibilityState={{ selected: isActive }}
               onPress={() => setKindFilter(tab.id)}
               borderRadius={8}
               accessibilityLabel={`${t(tab.labelKey)} (${count})`}
@@ -985,6 +987,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           </Text>
         </View>
         <Touchable
+          testID="styles.create"
           onPress={startCreate}
           borderRadius={22}
           accessibilityLabel={t('styles.createDesign')}
@@ -1035,6 +1038,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           {createStep === 1 && (
             <View style={styles.createGrid}>
               <Touchable
+                testID="styles.create.outfits"
                 onPress={() => setCreateStep(2)}
                 borderRadius={20}
                 style={[styles.createCard, { backgroundColor: s.outfitCardMosaicBackground, borderColor: s.modalBorder }]}
@@ -1077,6 +1081,7 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
               {methodOptions.map(opt => (
                 <Touchable
                   key={String(opt.key)}
+                  testID={`styles.method.${String(opt.key)}`}
                   onPress={() => openCreator(opt.key)}
                   borderRadius={16}
                   style={[styles.createMethod, { backgroundColor: opt.bg, borderColor: opt.border }]}
@@ -1111,7 +1116,14 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
           const isActive = activeTab === tab.key;
           const color = isActive ? s.bottomBarActive : s.bottomBarInactive;
           return (
-            <Touchable key={tab.key} onPress={() => setActiveTab(tab.key)} borderRadius={8} style={styles.bottomTabItem}>
+            <Touchable
+              key={tab.key}
+              testID={`styles.tab.${tab.key}`}
+              accessibilityState={{ selected: activeTab === tab.key }}
+              onPress={() => setActiveTab(tab.key)}
+              borderRadius={8}
+              style={styles.bottomTabItem}
+            >
               <tab.Icon size={22} color={color} strokeWidth={isActive ? 2.5 : 1.75} />
               <Text style={[styles.bottomTabLabel, { color }]} numberOfLines={1}>
                 {tab.label}

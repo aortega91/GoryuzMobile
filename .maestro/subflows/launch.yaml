@@ -1,0 +1,10 @@
+# Restarts the app (keeping the signed-in session) and waits for Home.
+appId: com.goryuzmobile
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: "nav.menu"
+    timeout: 30000
+- runFlow: dismiss-logbox.yaml

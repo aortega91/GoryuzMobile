@@ -906,6 +906,7 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits }: Props) {
           </View>
           <View style={styles.headerActions}>
             <Touchable
+              testID="schedule.autoAssign"
               onPress={() => setIsAutoAssignOpen(true)}
               borderRadius={20}
               accessibilityLabel={t('schedule.autoAssign')}

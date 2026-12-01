@@ -1,0 +1,24 @@
+# A10 — propose ONE day (5 gems) and schedule it: the sheet closes, the toast
+# confirms, and the look is in the Agenda. Writes a calendar event on preview
+# (delete it afterwards from the Día view).
+appId: com.goryuzmobile
+name: "A10 Auto-asignar apply (spends 5 gems, writes an event)"
+tags: [any-account, auto-assign, spends-gems, writes-data]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: schedule
+- tapOn: { id: "schedule.autoAssign" }
+- tapOn: { id: "autoAssign.minus" }
+- tapOn: { id: "autoAssign.minus" }
+- tapOn: { id: "autoAssign.propose" }
+- extendedWaitUntil:
+    visible: { id: "autoAssign.day.*" }
+    timeout: 120000
+- tapOn: { id: "autoAssign.confirm" }
+- extendedWaitUntil:
+    visible: ".*(Agendamos 1 looks|We scheduled 1 looks).*"
+    timeout: 20000
+- assertNotVisible: { id: "autoAssign.confirm" }

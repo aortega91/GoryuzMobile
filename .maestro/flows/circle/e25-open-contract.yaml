@@ -1,0 +1,24 @@
+# E25 — opening the contract PDF in the app. This stamps the contract as read
+# on the server (irreversible), which unlocks Firmar.
+appId: com.goryuzmobile
+name: "E25 Open the contract PDF (marks it as read)"
+tags: [ambassador, circle, writes-data]
+---
+- runFlow: ../../subflows/launch.yaml
+- runFlow:
+    file: ../../subflows/open-module.yaml
+    env:
+      MODULE: circle
+- tapOn: { id: "contract.open" }
+- extendedWaitUntil:
+    visible: { id: "contract.(pdf|error)" }
+    timeout: 30000
+- assertVisible: { id: "contract.pdf" }
+- back
+- runFlow:
+    when:
+      visible: { id: "contract.status.pending" }
+    commands:
+      - assertVisible:
+          id: "contract.sign"
+          enabled: true
