@@ -3,6 +3,25 @@ appId: com.goryuzmobile
 ---
 - launchApp:
     stopApp: true
+# While the closet is empty, Home opens the "Tus 10 primeros pasos" sheet on
+# every launch, once the closet has loaded. It hides Home: close it.
+- extendedWaitUntil:
+    visible: { id: "welcome.exploreFirst" }
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      visible: { id: "welcome.exploreFirst" }
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      # Android back runs the sheet's own slide-out. (A Maestro tap on its
+      # "Explorar la app primero" reports success but doesn't close it on the
+      # Pixel; a manual tap does.)
+      - back
+      - extendedWaitUntil:
+          notVisible: { id: "welcome.exploreFirst" }
+          timeout: 5000
 - extendedWaitUntil:
     visible:
       id: "nav.menu"

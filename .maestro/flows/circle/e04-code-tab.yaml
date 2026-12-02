@@ -11,7 +11,11 @@ tags: [ambassador, circle]
     env:
       MODULE: circle
 - assertVisible: { id: "circle.code" }
-- tapOn: { id: "circle.copyCode" }
+# "Copiado" lasts 2 s; Android's clipboard preview keeps the screen moving, so
+# don't wait for it to settle before checking.
+- tapOn:
+    id: "circle.copyCode"
+    waitToSettleTimeoutMs: 300
 - assertVisible:
     text: "(Copiado|Copied)"
     childOf: { id: "circle.copyCode" }

@@ -23,13 +23,20 @@ tags: [ambassador, circle]
     element: { id: "wallet.movementsMonth" }
     direction: DOWN
 - assertVisible: { id: "wallet.movements" }
+# Centre it: near the bottom it sits under the app's tab bar, and a tap there
+# hits a tab instead.
 - scrollUntilVisible:
     element: { id: "wallet.payouts" }
     direction: DOWN
+    centerElement: true
 - assertNotVisible: { id: "wallet.payoutsMonth" }
 - tapOn: { id: "wallet.payouts" }
 - scrollUntilVisible:
     element: { id: "wallet.payoutsMonth" }
     direction: DOWN
+- scrollUntilVisible:
+    element: { id: "wallet.payouts" }
+    direction: UP
+    centerElement: true
 - tapOn: { id: "wallet.payouts" }
 - assertNotVisible: { id: "wallet.payoutsMonth" }

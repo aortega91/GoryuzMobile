@@ -99,7 +99,12 @@ function WelcomeOnboardingSheet({ onboarding, onStart, onClose }: WelcomeOnboard
           </Text>
         </Touchable>
 
-        <Touchable onPress={() => sheetRef.current?.close()} borderRadius={8} style={styles.secondaryButton}>
+        <Touchable
+          testID="welcome.exploreFirst"
+          onPress={() => sheetRef.current?.close()}
+          borderRadius={8}
+          style={styles.secondaryButton}
+        >
           <Text style={[styles.secondaryButtonText, { color: h.checklistChevron }]}>
             {t('home.welcomeExploreFirst')}
           </Text>

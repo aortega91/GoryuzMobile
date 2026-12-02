@@ -21,11 +21,15 @@ tags: [ambassador, circle]
     when:
       visible: { id: "task.*" }
     commands:
-      - assertVisible: { id: "circle.(tasksMet|tasksPending)" }
+      - scrollUntilVisible:
+          element: { id: "circle.(tasksMet|tasksPending)" }
+          direction: DOWN
 - scrollUntilVisible:
     element: { id: "circle.monthTotal" }
     direction: DOWN
-- assertVisible: "(Bono por suscriptores nuevos|New subscribers bonus).*"
+- scrollUntilVisible:
+    element: "(Bono por suscriptores nuevos|New subscribers bonus).*"
+    direction: DOWN
 # An older month, when there is one, is read-only.
 - scrollUntilVisible:
     element: { id: "monthFilter" }
