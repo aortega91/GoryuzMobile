@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "718649973201-q15uena69obngun2jtho3ehgobf20abr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goryuz.app",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
           "client_id": "718649973201-60v4sucjanl44grg77r9psqgjo2in5b4.apps.googleusercontent.com",
           "client_type": 3
         }
