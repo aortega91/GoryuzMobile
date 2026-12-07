@@ -102,6 +102,11 @@ function Login() {
     setIsLoading(true);
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      // Logging out only signs out of Firebase (drawer, Profile, expired
+      // session in client.ts), so Google still remembers the last account and
+      // signIn() would reuse it silently. Forgetting it here, the one place every
+      // login goes through, always shows the account picker.
+      await GoogleSignin.signOut().catch(() => {});
       const signInResult = await GoogleSignin.signIn();
       const idToken = signInResult.data?.idToken;
       if (!idToken) {
