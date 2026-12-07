@@ -251,6 +251,7 @@
     "countPhotos_other": "{{count}} fotos",
     "ingestInsufficient": "Faltam {{count}} Gemas para esta carga.",
     "buyGemsAction": "Comprar Gemas",
+    "notEnoughGemsAction": "Gemas insuficientes",
     "continueAction": "Continuar",
     "closeAction": "Fechar",
     "ingestStarting": "Preparando a carga...",

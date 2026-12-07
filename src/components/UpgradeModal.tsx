@@ -8,6 +8,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import Touchable from '@components/Touchable';
+import { purchasesEnabled } from '@utilities/purchases';
 import { CrownIcon, SparklesIcon, ArrowRightIcon } from '@assets/icons';
 import useCommonTheme from '@hooks/useCommonTheme';
 import useActiveThemePalette from '@hooks/useActiveThemePalette';
@@ -121,7 +122,8 @@ function UpgradeModal({ visible, requiredPlan, onUpgrade, onClose }: Props) {
               </Text>
             </Text>
 
-            {/* Upgrade CTA */}
+            {/* Upgrade CTA — not on Android, where the app can't sell plans (purchases.ts) */}
+            {purchasesEnabled && (
             <Touchable
               onPress={onUpgrade}
               borderRadius={16}
@@ -137,6 +139,7 @@ function UpgradeModal({ visible, requiredPlan, onUpgrade, onClose }: Props) {
               <Text style={styles.upgradeBtnText}>{t('upgrade.cta')}</Text>
               <ArrowRightIcon size={18} color="#fff" />
             </Touchable>
+            )}
 
             {/* Dismiss */}
             <Touchable onPress={onClose} borderRadius={8} style={styles.dismissBtn}>

@@ -17,6 +17,7 @@ import Touchable from '@components/Touchable';
 import useCollectionTheme from '@hooks/useCollectionTheme';
 import useCameraPermission from '@hooks/useCameraPermission';
 import { logError } from '@utilities/crashlytics';
+import { purchasesEnabled } from '@utilities/purchases';
 import {
   CameraIcon, ClockIcon, CloseIcon, GemIcon, ImageIcon, PlusIcon, SparklesIcon,
 } from '@assets/icons';
@@ -451,6 +452,12 @@ function AddItemSheet({
       };
     }
     if (stage === 'confirm') {
+      if (missingGems > 0 && !purchasesEnabled) {
+        // No way to buy gems here (Android, see purchases.ts): say why it can't continue.
+        return {
+          label: t('collection.notEnoughGemsAction'), Icon: GemIcon, onPress: () => {}, disabled: true,
+        };
+      }
       return missingGems > 0
         ? {
           label: t('collection.buyGemsAction'),

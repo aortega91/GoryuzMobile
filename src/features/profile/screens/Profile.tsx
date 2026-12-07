@@ -55,6 +55,7 @@ import {
 
 import useProfileTheme from '@hooks/useProfileTheme';
 import toast from '@utilities/toast';
+import { purchasesEnabled } from '@utilities/purchases';
 import { ApiError } from '@api/client';
 import {
   ALIAS_MAX_LENGTH,
@@ -86,7 +87,7 @@ interface PickerOption {
 
 type ActivePicker = 'gender' | 'language' | 'currency' | 'phoneCountry' | null;
 type ActiveConfirm = 'deleteAccount' | null;
-type ProfileTab = 'account' | 'app' | 'subscription';
+export type ProfileTab = 'account' | 'app' | 'subscription';
 type NicknameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 type LegalDoc = 'terms' | 'privacy' | null;
 
@@ -500,10 +501,12 @@ const fieldStyles = StyleSheet.create({
 // ─── Main component ────────────────────────────────────────────────────────────
 
 interface ProfileProps {
+  /** Tab to show on entry; a new `n` re-applies it while Profile is already open. */
+  entry?: { tab: ProfileTab; n: number };
   onViewPlans?: () => void;
 }
 
-function Profile({ onViewPlans }: ProfileProps) {
+function Profile({ onViewPlans, entry }: ProfileProps) {
   const theme = useProfileTheme();
   const pt = theme.profile;
   const { t, i18n } = useTranslation();
@@ -559,7 +562,10 @@ function Profile({ onViewPlans }: ProfileProps) {
   const [activeConfirm, setActiveConfirm] = useState<ActiveConfirm>(null);
   const [isDangerOpen, setIsDangerOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProfileTab>('account');
+  const [activeTab, setActiveTab] = useState<ProfileTab>(entry?.tab ?? 'account');
+  useEffect(() => {
+    if (entry) setActiveTab(entry.tab);
+  }, [entry]);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -1208,6 +1214,7 @@ function Profile({ onViewPlans }: ProfileProps) {
 
               {/* Cancelling the subscription is intentionally not offered in
                   the app (client requirement) — only the detail view. */}
+              {purchasesEnabled && (
               <View style={styles.subscriptionButtons}>
                 <Touchable
                   style={[
@@ -1222,6 +1229,7 @@ function Profile({ onViewPlans }: ProfileProps) {
                   </Text>
                 </Touchable>
               </View>
+              )}
             </SectionCard>
             )}
 

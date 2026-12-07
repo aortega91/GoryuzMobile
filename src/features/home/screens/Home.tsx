@@ -27,6 +27,7 @@ import useLocation from '@hooks/useLocation';
 import useCameraPermission from '@hooks/useCameraPermission';
 import useRequest from '@hooks/useRequest';
 import toast from '@utilities/toast';
+import { purchasesEnabled } from '@utilities/purchases';
 import { markModuleVisited } from '@utilities/onboardingSlice';
 import { RootState, AppDispatch } from '@utilities/store';
 import {
@@ -42,7 +43,7 @@ import Styles, { type StylesTab } from '@features/styles/screens/Styles';
 import Schedule from '@features/schedule/screens/Schedule';
 import StylistChat from '@features/styles/components/stylistChat/StylistChat';
 import { openStylistChat } from '@features/styles/stylesSlice';
-import Profile from '@features/profile/screens/Profile';
+import Profile, { ProfileTab } from '@features/profile/screens/Profile';
 import Discover from '@features/discover/screens/Discover';
 import SecondLife from '@features/secondLife/screens/SecondLife';
 import Notifications from '@features/notifications/screens/Notifications';
@@ -259,6 +260,16 @@ function Home() {
 
   // Inicio is the landing module, as in zena (`viewStore` defaults to "home").
   const [activeModule, setActiveModule] = useState<ActiveModule>('home');
+  const [profileEntry, setProfileEntry] = useState<{ tab: ProfileTab; n: number }>({ tab: 'account', n: 0 });
+  const openProfile = useCallback((tab: ProfileTab) => {
+    setProfileEntry(prev => ({ tab, n: prev.n + 1 }));
+    setActiveModule('profile');
+  }, []);
+  /** Plans and gems: zena's checkout where purchases are allowed, else the plan summary in Profile. */
+  const openPlans = useCallback(() => {
+    if (purchasesEnabled) setActiveModule('subscription');
+    else openProfile('subscription');
+  }, [openProfile]);
   // One-shot entry params for Styles / Closet, set by Home's shortcuts and
   // checklist tasks and cleared by every other navigation.
   const [stylesTab, setStylesTab] = useState<StylesTab>('looks');
@@ -758,10 +769,10 @@ function Home() {
           showMenuDot={hasUnvisitedModules}
           avatarUrl={profile?.avatarUrl ?? user?.photoURL}
           gemCount={gemCount}
-          onGemPress={() => setActiveModule('subscription')}
+          onGemPress={openPlans}
           location={location}
           onLocationPress={detectLocation}
-          onAvatarPress={() => setActiveModule('profile')}
+          onAvatarPress={() => openProfile('account')}
           onMessagePress={() => { setCommunityView('messages'); setActiveModule('community'); }}
           unreadMessages={unreadMessages}
           onNotificationPress={() => setActiveModule('notifications')}
@@ -818,13 +829,13 @@ function Home() {
               onOpenSecondLife={() => handleNavigate('second_life')}
               reviewIngestJobId={ingestJobToReview}
               onReviewIngestOpened={clearIngestJobToReview}
-              onBuyGems={() => setActiveModule('subscription')}
+              onBuyGems={openPlans}
             />
           )}
           {activeModule === 'styles' && <Styles initialTab={stylesTab} onGoToCloset={() => handleNavigate('closet')} />}
-          {activeModule === 'schedule' && <Schedule onAskStylist={askStylist} onViewPlans={() => setActiveModule('subscription')} onGoToOutfits={() => openStyles('looks')} />}
+          {activeModule === 'schedule' && <Schedule onAskStylist={askStylist} onViewPlans={openPlans} onGoToOutfits={() => openStyles('looks')} />}
           {activeModule === 'profile' && (
-            <Profile onViewPlans={() => setActiveModule('subscription')} />
+            <Profile onViewPlans={openPlans} entry={profileEntry} />
           )}
           {activeModule === 'discover' && <Discover />}
           {activeModule === 'second_life' && <SecondLife />}
@@ -837,7 +848,7 @@ function Home() {
               deepLinkFriendName={dmFriend?.name}
             />
           )}
-          {activeModule === 'subscription' && <Subscription />}
+          {activeModule === 'subscription' && purchasesEnabled && <Subscription />}
           {activeModule === 'support' && <Support />}
           {activeModule === 'notifications' && (
             <Notifications onClose={() => setActiveModule('home')} />

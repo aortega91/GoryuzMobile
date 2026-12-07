@@ -32,6 +32,7 @@ import {
 import { AppDispatch, RootState } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
 import toast from '@utilities/toast';
+import { purchasesEnabled } from '@utilities/purchases';
 import { loadProfile } from '@features/home/profileSlice';
 
 import SubmodulesCoachMark, { SubmoduleHintItem } from '@components/SubmodulesCoachMark';
@@ -1015,14 +1016,16 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits }: Props) {
             <Text style={[styles.lockDesc, { color: s.lockDesc }]}>
               {t('schedule.lockedDesc', { plan: 'Cenit' })}
             </Text>
-            <Touchable
-              onPress={onViewPlans}
-              borderRadius={12}
-              style={[styles.lockButton, { backgroundColor: s.lockButtonBackground }]}
-            >
-              <Text style={[styles.lockButtonText, { color: s.lockButtonText }]}>{t('schedule.lockedCta')}</Text>
-              <ArrowRightIcon size={18} color={s.lockButtonText} />
-            </Touchable>
+            {purchasesEnabled && (
+              <Touchable
+                onPress={onViewPlans}
+                borderRadius={12}
+                style={[styles.lockButton, { backgroundColor: s.lockButtonBackground }]}
+              >
+                <Text style={[styles.lockButtonText, { color: s.lockButtonText }]}>{t('schedule.lockedCta')}</Text>
+                <ArrowRightIcon size={18} color={s.lockButtonText} />
+              </Touchable>
+            )}
           </View>
         </View>
       )}

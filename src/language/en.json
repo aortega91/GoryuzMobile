@@ -251,6 +251,7 @@
     "countPhotos_other": "{{count}} photos",
     "ingestInsufficient": "You need {{count}} more Gems for this upload.",
     "buyGemsAction": "Buy Gems",
+    "notEnoughGemsAction": "Not enough Gems",
     "continueAction": "Continue",
     "closeAction": "Close",
     "ingestStarting": "Preparing the upload...",
