@@ -2,114 +2,92 @@ import commonColors from '@theme/commonColors';
 import { Theme, getCommonTheme } from '@theme/index';
 import { BrandPalette, withAlpha } from '@theme/palettes';
 
-
-
 // ─── Auth module theme tokens ─────────────────────────────────────────────────
+//
+// The login reuses the app's own vocabulary so it doesn't feel like a different
+// product: the brand panel is the drawer header (palette.primary, white logo,
+// accent tagline), the feature tiles are Home's action cards, and the surface is
+// the same background every module sits on.
 
 export interface AuthTheme extends Theme {
   auth: {
-    /** Screen background */
+    /** Screen background (same surface as the modules) */
     background: string;
-    /** Card / surface colour */
-    surface: string;
-    /** Primary headline / brand text */
-    headlineText: string;
-    /** Body / sub-copy text */
-    bodyText: string;
-    /** Accent text (legacy — kept for backwards compat) */
-    accentText: string;
-    /** Logo card background */
-    logoCardBg: string;
-    /** Logo colour */
-    logoColor: string;
-    /** Google sign-in button background */
-    googleButtonBg: string;
-    /** Google sign-in button text */
-    googleButtonText: string;
-    /** Google sign-in button border */
+    /** Brand panel at the top — the drawer's background */
+    heroBackground: string;
+    /** Hairline under the brand panel (only visible on the dark theme) */
+    heroBorder: string;
+    /** Logo, wordmark and headline on the brand panel */
+    heroTitle: string;
+    /** Lead copy on the brand panel */
+    heroBody: string;
+    /** "ZENITH OF STYLE" — the drawer's subtitle colour */
+    heroTagline: string;
+    /** Feature tile (Home action card) */
+    tileBackground: string;
+    tileBorder: string;
+    tileIconBackground: string;
+    tileIcon: string;
+    tileText: string;
+    /** Google button — Google's neutral style */
+    googleButtonBackground: string;
     googleButtonBorder: string;
-    /** Error message text */
+    googleButtonText: string;
+    /** Terms / privacy line */
+    finePrint: string;
+    link: string;
     errorText: string;
-    /** Separator line */
-    separator: string;
-    /** Decorative background blob colours */
-    blob1: string;
-    blob2: string;
-    blob3: string;
-    /** Feature pillar card background */
-    pillarCardBg: string;
-    /** Feature pillar card border */
-    pillarCardBorder: string;
-    /** Feature pillar icon container background */
-    pillarIconBg: string;
-    /** Feature pillar icon colour */
-    pillarIconColor: string;
-    /** Feature pillar label text */
-    pillarText: string;
   };
 }
 
 // ─── Light variant ────────────────────────────────────────────────────────────
 function buildAuthLight(palette: BrandPalette): AuthTheme {
-  const accent600 = palette.accent[600];
-  const accent100 = palette.accent[100];
-
   return {
     ...getCommonTheme(palette),
     auth: {
-      background: commonColors.slateBackground,
-      surface: commonColors.white,
-      headlineText: accent600,
-      bodyText: '#6B7280',
-      accentText: accent600,
-      logoCardBg: commonColors.white,
-      logoColor: accent600,
-      googleButtonBg: commonColors.white,
-      googleButtonText: '#374151',
-      googleButtonBorder: '#E5E7EB',
+      background: commonColors.offWhite,
+      heroBackground: palette.primary,
+      heroBorder: 'transparent',
+      heroTitle: commonColors.white,
+      heroBody: 'rgba(255,255,255,0.72)',
+      heroTagline: palette.accentDefault,
+      tileBackground: commonColors.white,
+      tileBorder: commonColors.grayLight,
+      tileIconBackground: palette.accent[100],
+      tileIcon: palette.accent[600],
+      tileText: palette.primary,
+      googleButtonBackground: commonColors.white,
+      googleButtonBorder: commonColors.grayLight,
+      googleButtonText: '#1F1F1F',
+      finePrint: commonColors.grayDark,
+      link: palette.accent[600],
       errorText: commonColors.errorRed,
-      separator: 'rgba(0,0,0,0.10)',
-      blob1: 'rgba(99,102,241,0.15)',
-      blob2: 'rgba(168,85,247,0.15)',
-      blob3: 'rgba(244,114,182,0.15)',
-      pillarCardBg: commonColors.white,
-      pillarCardBorder: commonColors.grayLight,
-      pillarIconBg: accent100,
-      pillarIconColor: accent600,
-      pillarText: '#1F2937',
     },
   };
 }
 
 // ─── Dark variant ─────────────────────────────────────────────────────────────
 function buildAuthDark(palette: BrandPalette): AuthTheme {
-  const accent400 = palette.accent[400];
-
   return {
     ...getCommonTheme(palette),
     auth: {
       background: commonColors.darkSurface,
-      surface: commonColors.darkCard,
-      headlineText: commonColors.white,
-      bodyText: 'rgba(255,255,255,0.75)',
-      accentText: accent400,
-      logoCardBg: commonColors.darkCard,
-      logoColor: commonColors.white,
-      googleButtonBg: commonColors.white,
-      googleButtonText: palette.primary,
-      googleButtonBorder: commonColors.grayLight,
+      heroBackground: palette.primary,
+      heroBorder: commonColors.darkBorder,
+      heroTitle: commonColors.white,
+      heroBody: 'rgba(255,255,255,0.65)',
+      heroTagline: palette.accentDefault,
+      tileBackground: commonColors.darkCard,
+      tileBorder: commonColors.darkBorder,
+      tileIconBackground: withAlpha(palette.accentDefault, 0.15),
+      tileIcon: palette.accentDefault,
+      tileText: commonColors.white,
+      googleButtonBackground: commonColors.white,
+      googleButtonBorder: commonColors.darkBorder,
+      googleButtonText: '#1F1F1F',
+      finePrint: commonColors.gray,
+      link: palette.accentDefault,
       errorText: '#FF6B6B',
-      separator: 'rgba(255,255,255,0.15)',
-      blob1: 'rgba(99,102,241,0.10)',
-      blob2: 'rgba(168,85,247,0.10)',
-      blob3: 'rgba(244,114,182,0.10)',
-      pillarCardBg: 'rgba(27,42,74,0.85)',
-      pillarCardBorder: 'rgba(46,74,128,0.50)',
-      // Icon container is a raised surface over the dark card — a translucent
-      // primary tint reads better here than a flat deep accent tone.
-      pillarIconBg: withAlpha(palette.primary, 0.08),
-      pillarIconColor: commonColors.white,
-      pillarText: commonColors.white,
     },
   };
 }

@@ -1,6 +1,11 @@
 {
   "auth": {
-    "loginSubtitle": "Your Personal Fashion Advisor 24/7",
+    "loginHeadline": "“I have nothing to wear” is over.",
+    "loginLead": "Upload photos of your clothes and let AI do the rest.",
+    "loginTermsPrefix": "By continuing you accept the",
+    "loginTermsLink": "Terms",
+    "loginTermsAnd": "and the",
+    "loginPrivacyLink": "Privacy Policy",
     "loginPillar1": "AI Personal Stylist",
     "loginPillar2": "Style Community",
     "loginPillar3": "Circular Fashion",

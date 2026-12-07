@@ -1,6 +1,11 @@
 {
   "auth": {
-    "loginSubtitle": "Tu Consultor de Moda Personal 24/7",
+    "loginHeadline": "Ese “no tengo nada que ponerme” ya fue.",
+    "loginLead": "Sube fotos de tu ropa y deja que la IA arme el resto.",
+    "loginTermsPrefix": "Al continuar aceptas los",
+    "loginTermsLink": "Términos",
+    "loginTermsAnd": "y la",
+    "loginPrivacyLink": "Política de Privacidad",
     "loginPillar1": "Estilista Personal IA",
     "loginPillar2": "Comunidad de Estilo",
     "loginPillar3": "Moda Circular",

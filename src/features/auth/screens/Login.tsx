@@ -6,7 +6,9 @@ import {
   StatusBar,
   ActivityIndicator,
   Platform,
+  Linking,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import auth from '@react-native-firebase/auth';
@@ -27,10 +29,12 @@ import {
   RefreshCwIcon,
   ShoppingBagIcon,
 } from '@assets/icons';
+import GoogleLogo from '@assets/GoogleLogo';
+import { ORIGIN } from '@api/client';
 import { setSession } from '@features/auth/sessionSlice';
 import { AppDispatch } from '@utilities/store';
+import { logError } from '@utilities/crashlytics';
 import { AuthTheme } from '@features/auth/theme';
-import BlobBackground from '../components/BlobBackground';
 
 GoogleSignin.configure({
   webClientId:
@@ -76,10 +80,18 @@ const PILLARS: { Icon: PillarIcon; labelKey: string }[] = [
   { Icon: ShoppingBagIcon, labelKey: 'auth.loginPillar4' },
 ];
 
+/** zena's legal pages, on the same origin as the API. */
+function openLegal(path: 'terms' | 'privacy') {
+  Linking.openURL(`${ORIGIN}/${path}`).catch(err =>
+    logError(err instanceof Error ? err : new Error(String(err)), `Login.openLegal(${path})`),
+  );
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 function Login() {
   const theme = useTheme() as AuthTheme;
+  const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
@@ -147,72 +159,78 @@ function Login() {
     }
   };
 
+  const a = theme.auth;
+
   return (
-    <View style={[styles.container, { backgroundColor: theme.auth.background }]}>
-      <StatusBar
-        barStyle={theme.dark ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.auth.background}
-      />
+    <View style={[styles.container, { backgroundColor: a.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={a.heroBackground} />
 
-      <BlobBackground />
-
-      {/* ── Content ── */}
-      <View style={styles.content}>
-
-        {/* Header: logo card + brand + tagline */}
-        <View style={styles.headerSection}>
-          <View
-            style={[
-              styles.logoCard,
-              { backgroundColor: theme.auth.logoCardBg },
-            ]}
-          >
-            <GoryuzLogo size={64} color={theme.auth.logoColor} />
-          </View>
-          <Text style={[styles.brandName, { color: theme.auth.headlineText }]}>
-            GORYUZ
-          </Text>
-          <Text style={[styles.tagline, { color: theme.auth.bodyText }]}>
-            {t('auth.loginSubtitle')}
-          </Text>
+      {/* ── Brand panel: the drawer header, plus zena's hero line ── */}
+      <View
+        style={[
+          styles.hero,
+          { backgroundColor: a.heroBackground, borderColor: a.heroBorder, paddingTop: insets.top + 36 },
+        ]}
+      >
+        {/* Watermark — the logo, large and faint, filling the panel on tall screens */}
+        <View style={styles.watermark} pointerEvents="none">
+          <GoryuzLogo size={320} color={a.heroTitle} />
         </View>
 
-        {/* Center: button + pillars */}
-        <View style={styles.centerSection}>
+        <View>
+          <View style={styles.logoRow}>
+            <GoryuzLogo size={40} color={a.heroTitle} />
+            <Text style={[styles.wordmark, { color: a.heroTitle }]}>GORYUZ</Text>
+          </View>
+          <Text style={[styles.tagline, { color: a.heroTagline }]}>ZENITH OF STYLE</Text>
+        </View>
+
+        <View>
+          <Text style={[styles.headline, { color: a.heroTitle }]}>{t('auth.loginHeadline')}</Text>
+          <Text style={[styles.lead, { color: a.heroBody }]}>{t('auth.loginLead')}</Text>
+        </View>
+      </View>
+
+      <View style={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
+        {/* ── Feature tiles: Home's action cards ── */}
+        <View style={styles.tiles}>
+          {PILLARS.map(({ Icon, labelKey }) => (
+            <View
+              key={labelKey}
+              style={[styles.tile, { backgroundColor: a.tileBackground, borderColor: a.tileBorder }]}
+            >
+              <View style={[styles.tileIcon, { backgroundColor: a.tileIconBackground }]}>
+                <Icon size={20} color={a.tileIcon} strokeWidth={2} />
+              </View>
+              <Text style={[styles.tileLabel, { color: a.tileText }]} numberOfLines={2}>
+                {t(labelKey)}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {/* ── Sign-in ── */}
+        <View>
           {errorKey ? (
-            <Text style={[styles.errorText, { color: theme.auth.errorText }]}>
-              {t(errorKey)}
-            </Text>
+            <Text style={[styles.errorText, { color: a.errorText }]}>{t(errorKey)}</Text>
           ) : null}
 
-          {/* Google sign-in button */}
           <Touchable
             style={[
               styles.googleButton,
-              {
-                backgroundColor: theme.auth.googleButtonBg,
-                borderColor: theme.auth.googleButtonBorder,
-              },
-              isLoading && styles.googleButtonDisabled,
+              { backgroundColor: a.googleButtonBackground, borderColor: a.googleButtonBorder },
+              isLoading && styles.disabled,
             ]}
             onPress={handleGoogleSignIn}
             disabled={isLoading}
-            borderRadius={16}
+            borderRadius={14}
           >
             {isLoading ? (
-              <ActivityIndicator
-                size="small"
-                color={theme.auth.googleButtonText}
-              />
+              <ActivityIndicator size="small" color={a.googleButtonText} />
             ) : (
               <>
-                <Text style={styles.googleG}>G</Text>
-                <Text
-                  style={[
-                    styles.googleButtonLabel,
-                    { color: theme.auth.googleButtonText },
-                  ]}
-                >
+                <GoogleLogo size={20} />
+                <Text style={[styles.googleButtonLabel, { color: a.googleButtonText }]}>
                   {t('auth.loginButton')}
                 </Text>
               </>
@@ -221,80 +239,28 @@ function Login() {
 
           {/* Apple sign-in button (iOS only, per App Store requirements) */}
           {Platform.OS === 'ios' && appleAuth.isSupported ? (
-            <View
-              pointerEvents={isLoading ? 'none' : 'auto'}
-              style={isLoading && styles.appleButtonDisabled}
-            >
+            <View pointerEvents={isLoading ? 'none' : 'auto'} style={isLoading && styles.disabled}>
               <AppleButton
                 buttonStyle={theme.dark ? AppleButton.Style.WHITE : AppleButton.Style.BLACK}
                 buttonType={AppleButton.Type.SIGN_IN}
                 style={styles.appleButton}
-                cornerRadius={16}
+                cornerRadius={14}
                 onPress={handleAppleSignIn}
               />
             </View>
           ) : null}
 
-          {/* Feature pillar grid */}
-          <View style={styles.pillarsRow}>
-            {PILLARS.slice(0, 2).map(({ Icon, labelKey }) => (
-              <View
-                key={labelKey}
-                style={[
-                  styles.pillarCard,
-                  {
-                    backgroundColor: theme.auth.pillarCardBg,
-                    borderColor: theme.auth.pillarCardBorder,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.pillarIconWrap,
-                    { backgroundColor: theme.auth.pillarIconBg },
-                  ]}
-                >
-                  <Icon size={22} color={theme.auth.pillarIconColor} strokeWidth={2.5} />
-                </View>
-                <Text
-                  style={[styles.pillarLabel, { color: theme.auth.pillarText }]}
-                  numberOfLines={2}
-                >
-                  {t(labelKey)}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={[styles.pillarsRow, styles.pillarsRowGap]}>
-            {PILLARS.slice(2, 4).map(({ Icon, labelKey }) => (
-              <View
-                key={labelKey}
-                style={[
-                  styles.pillarCard,
-                  {
-                    backgroundColor: theme.auth.pillarCardBg,
-                    borderColor: theme.auth.pillarCardBorder,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.pillarIconWrap,
-                    { backgroundColor: theme.auth.pillarIconBg },
-                  ]}
-                >
-                  <Icon size={22} color={theme.auth.pillarIconColor} strokeWidth={2.5} />
-                </View>
-                <Text
-                  style={[styles.pillarLabel, { color: theme.auth.pillarText }]}
-                  numberOfLines={2}
-                >
-                  {t(labelKey)}
-                </Text>
-              </View>
-            ))}
-          </View>
+          <Text style={[styles.finePrint, { color: a.finePrint }]}>
+            {t('auth.loginTermsPrefix')}{' '}
+            <Text style={[styles.link, { color: a.link }]} onPress={() => openLegal('terms')}>
+              {t('auth.loginTermsLink')}
+            </Text>
+            {' '}{t('auth.loginTermsAnd')}{' '}
+            <Text style={[styles.link, { color: a.link }]} onPress={() => openLegal('privacy')}>
+              {t('auth.loginPrivacyLink')}
+            </Text>
+            .
+          </Text>
         </View>
       </View>
     </View>
@@ -307,120 +273,123 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  // Main layout
-  content: {
+  // Brand panel — same logo row and tagline as the drawer header. It takes the
+  // spare height, so the sign-in block stays anchored at the bottom on any screen.
+  hero: {
     flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: Platform.OS === 'ios' ? 44 : 24,
-    paddingBottom: Platform.OS === 'ios' ? 60 : 48,
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
+    paddingBottom: 36,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
   },
-  headerSection: {
-    flex: 1,
+  watermark: {
+    position: 'absolute',
+    right: -90,
+    top: '32%',
+    opacity: 0.06,
+  },
+  logoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  wordmark: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: 3,
+  },
+  tagline: {
+    marginTop: 6,
+    marginLeft: 2,
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 4,
+  },
+  headline: {
+    marginTop: 32,
+    fontSize: 30,
+    fontWeight: '800',
+    lineHeight: 37,
+  },
+  lead: {
+    marginTop: 12,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  body: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    gap: 28,
+  },
+  // Feature tiles — Home's action cards
+  tiles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  tile: {
+    width: '47.5%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  tileIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoCard: {
-    padding: 16,
-    borderRadius: 24,
-    marginBottom: 20,
-    // Shadow
-    shadowColor: '#6366F1',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  brandName: {
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: 4,
-    marginBottom: 6,
-  },
-  tagline: {
-    fontSize: 14,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-  // Center section
-  centerSection: {
+  tileLabel: {
     flex: 1,
-    justifyContent: 'center',
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 17,
   },
   errorText: {
     fontSize: 14,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
     paddingHorizontal: 8,
   },
-  // Google button
+  // Google button — Google's neutral style with the official G
   googleButton: {
+    height: 54,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
+    gap: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    gap: 10,
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 4,
-  },
-  googleButtonDisabled: {
-    opacity: 0.7,
-  },
-  googleG: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#4285F4',
   },
   googleButtonLabel: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  // Apple button
   appleButton: {
     height: 54,
-    marginBottom: 24,
-  },
-  appleButtonDisabled: {
-    opacity: 0.7,
-  },
-  // Pillars grid
-  pillarsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  pillarsRowGap: {
     marginTop: 12,
   },
-  pillarCard: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+  disabled: {
+    opacity: 0.6,
   },
-  pillarIconWrap: {
-    padding: 10,
-    borderRadius: 12,
-    marginBottom: 10,
-  },
-  pillarLabel: {
+  finePrint: {
+    marginTop: 16,
     fontSize: 12,
-    fontWeight: '700',
+    lineHeight: 18,
     textAlign: 'center',
-    lineHeight: 16,
+  },
+  link: {
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });
 

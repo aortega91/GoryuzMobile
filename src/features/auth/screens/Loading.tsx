@@ -62,11 +62,11 @@ function Loading() {
 
   return (
     <View
-      style={[styles.container, { backgroundColor: theme.auth.background }]}
+      style={[styles.container, { backgroundColor: theme.auth.heroBackground }]}
     >
       <StatusBar
         barStyle="light-content"
-        backgroundColor={theme.auth.background}
+        backgroundColor={theme.auth.heroBackground}
       />
       <Animated.View
         style={[
@@ -79,7 +79,7 @@ function Loading() {
           },
         ]}
       >
-        <GoryuzLogo size={96} color={theme.auth.logoColor} />
+        <GoryuzLogo size={96} color={theme.auth.heroTitle} />
       </Animated.View>
     </View>
   );
