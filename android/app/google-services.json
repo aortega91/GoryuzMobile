@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "718649973201-r0epkjppcgppva6i0fo2opv3d77spn5m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goryuz.app",
+            "certificate_hash": "03635a5f211659b6d6231b715e00aa36df9527ba"
+          }
+        },
+        {
           "client_id": "718649973201-60v4sucjanl44grg77r9psqgjo2in5b4.apps.googleusercontent.com",
           "client_type": 3
         }
