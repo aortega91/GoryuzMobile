@@ -1,5 +1,5 @@
 # E17 — Usuarios: active/total and either the list or the empty copy.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E17 Usuarios"
 tags: [ambassador, circle]
 ---

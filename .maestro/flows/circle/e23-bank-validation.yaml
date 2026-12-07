@@ -1,7 +1,7 @@
 # E23 — the bank sheet's live checks, without saving: missing digits, a wrong
 # check digit, a valid BBVA CLABE (bank detected), an unknown bank code asking
 # for the name, and an invalid RFC blocking the save. Closes without saving.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E23 Bank sheet validation (no save)"
 tags: [ambassador, circle]
 ---

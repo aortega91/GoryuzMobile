@@ -2,7 +2,7 @@
 # goes 1..14 with its ends disabled, the 3/5/Semana chips follow it, and the
 # button costs 5 gems per day. Nothing is requested.
 # Needs a VIP account with saved outfits and no day already full in the next 14.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "A1 Auto-asignar form"
 tags: [any-account, auto-assign]
 ---

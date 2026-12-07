@@ -1,6 +1,6 @@
 # R1 / R2 (sheet part) — "Cómo me visto" has the "Adjunta un look" block, and
 # its button opens the camera/gallery sheet. Picking a photo is manual.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "R1 Adjunta un look"
 tags: [any-account, reference-look]
 ---

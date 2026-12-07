@@ -1,7 +1,7 @@
 # E4 / E5 / E24 (state) — code card: Copiar → Copiado for ~2 s, the link copy
 # and share buttons, the stats, and the contract card in some state.
 # Whether the clipboard holds the code, and the share sheet's text, are checked by hand.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E4 Código tab"
 tags: [ambassador, circle]
 ---

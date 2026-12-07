@@ -1,5 +1,5 @@
 # E1 — a non-ambassador has no Círculo in the drawer.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E1 Círculo hidden for non-ambassadors"
 tags: [regular, circle]
 ---

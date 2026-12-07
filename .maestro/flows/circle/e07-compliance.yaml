@@ -1,6 +1,6 @@
 # E7 / E8 / E13 / E14 / E15 / E16 — rules sheet, month picker, open vs closed
 # month (a closed month has no upload buttons), tasks footer, month total.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E7 Cumplimiento"
 tags: [ambassador, circle]
 ---

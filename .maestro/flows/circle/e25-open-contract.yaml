@@ -1,6 +1,6 @@
 # E25 — opening the contract PDF in the app. This stamps the contract as read
 # on the server (irreversible), which unlocks Firmar.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E25 Open the contract PDF (marks it as read)"
 tags: [ambassador, circle, writes-data]
 ---

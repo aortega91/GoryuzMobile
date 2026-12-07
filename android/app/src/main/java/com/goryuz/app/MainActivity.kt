@@ -1,4 +1,4 @@
-package com.goryuzmobile
+package com.goryuz.app
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

@@ -1,7 +1,7 @@
 # A10 — propose ONE day (5 gems) and schedule it: the sheet closes, the toast
 # confirms, and the look is in the Agenda. Writes a calendar event on preview
 # (delete it afterwards from the Día view).
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "A10 Auto-asignar apply (spends 5 gems, writes an event)"
 tags: [any-account, auto-assign, spends-gems, writes-data]
 ---

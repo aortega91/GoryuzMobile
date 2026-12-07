@@ -2,7 +2,7 @@
 # bottom of the screen. Close it with its × so it doesn't cover the tab bars.
 # The point is for the Pixel 5 (1080×2340); tapping the banner itself would open
 # the log inspector instead.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 ---
 - runFlow:
     when:

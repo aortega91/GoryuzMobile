@@ -2,7 +2,7 @@
 # Borrar clears it, the acceptance toggles, and Firmar stays disabled without
 # the selfie. The selfie and the actual signing are manual (camera).
 # Needs a pending contract that has already been opened (E25).
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E26 Sign sheet form (no submit)"
 tags: [ambassador, circle, writes-data]
 ---

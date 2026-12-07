@@ -1,5 +1,5 @@
 # Restarts the app (keeping the signed-in session) and waits for Home.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 ---
 - launchApp:
     stopApp: true

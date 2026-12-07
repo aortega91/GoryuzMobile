@@ -1,7 +1,7 @@
 # C4 / C5 / C6 / C12 / C16 — generate ONE idea (10 gems) under Trabajo: it's
 # auto-saved to Cápsula, "Ver →" opens the Cápsula tab, the capsule card has
 # schedule/tags/delete but no try-on or tech sheet, and it survives a restart.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "C4 Generate an idea into Cápsula (spends 10 gems)"
 tags: [any-account, capsule, spends-gems]
 ---

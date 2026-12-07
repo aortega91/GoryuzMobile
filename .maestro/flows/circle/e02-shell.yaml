@@ -1,6 +1,6 @@
 # E2 — an ambassador sees Círculo after Comunidad; the screen has its title
 # and the 4 tabs, Código first.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E2 Círculo shell and tabs"
 tags: [ambassador, circle]
 ---

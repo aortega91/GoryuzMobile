@@ -1,4 +1,4 @@
-package com.goryuzmobile
+package com.goryuz.app
 
 import android.app.Application
 import android.app.NotificationChannel

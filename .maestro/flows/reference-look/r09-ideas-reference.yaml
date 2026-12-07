@@ -1,6 +1,6 @@
 # R9 (sheet part) / R10 — Crear ideas' reference opens camera AND gallery
 # (it was gallery-only), and nothing is kept after closing the creator.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "R9 Crear ideas reference picker"
 tags: [any-account, reference-look]
 ---

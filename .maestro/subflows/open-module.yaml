@@ -1,6 +1,6 @@
 # Opens a module from the drawer. Pass MODULE (an ActiveModule id: styles,
 # schedule, circle, …).
-appId: com.goryuzmobile
+appId: com.goryuz.app
 ---
 - tapOn:
     id: "nav.menu"

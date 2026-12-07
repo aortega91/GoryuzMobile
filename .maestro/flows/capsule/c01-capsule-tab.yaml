@@ -1,5 +1,5 @@
 # C1 — Atuendos shows the 7 kind tabs, Cápsula last, and it can be selected.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "C1 Cápsula tab in Atuendos"
 tags: [any-account, capsule]
 ---

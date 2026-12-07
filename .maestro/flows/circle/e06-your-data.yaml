@@ -1,7 +1,7 @@
 # E6 — "Tus datos": fills an EMPTY field once (it can't be changed from the app
 # afterwards). Set FIELD (instagram | tiktok | phone) and VALUE.
 #   maestro test flows/circle/e06-your-data.yaml -e FIELD=tiktok -e VALUE=maestro_qa
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E6 Fill a missing Tus datos field (irreversible)"
 tags: [ambassador, circle, writes-data, manual]
 ---

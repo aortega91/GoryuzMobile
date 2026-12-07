@@ -7,6 +7,42 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:718649973201:android:9de1ab057559c88f8028f0",
+        "android_client_info": {
+          "package_name": "com.goryuz.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "718649973201-60v4sucjanl44grg77r9psqgjo2in5b4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBP_EH0pjcfsgr18OXveCAdsRcLZKCVhy8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "718649973201-60v4sucjanl44grg77r9psqgjo2in5b4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "718649973201-f93gt9rdsljf2j2u223j5e1q4s3khrba.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.goryuzmobile"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:718649973201:android:fa7bafe25181c1268028f0",
         "android_client_info": {
           "package_name": "com.goryuzmobile"

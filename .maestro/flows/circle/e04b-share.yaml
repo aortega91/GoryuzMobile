@@ -1,5 +1,5 @@
 # E4 (share) — the share button opens Android's share sheet.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E4b Share referral link"
 tags: [ambassador, circle]
 ---

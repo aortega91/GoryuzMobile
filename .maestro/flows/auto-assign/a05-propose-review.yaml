@@ -1,7 +1,7 @@
 # A5–A9 — propose ONE day (5 gems), review it: Quitar/Incluir toggles the
 # confirm button, Cambiar opens the picker over the proposal, "Volver"
 # discards it. Nothing is scheduled.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "A5 Auto-asignar proposal review (spends 5 gems)"
 tags: [any-account, auto-assign, spends-gems]
 ---

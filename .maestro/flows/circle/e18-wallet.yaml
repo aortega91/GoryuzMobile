@@ -1,7 +1,7 @@
 # E18 / E19 / E20 / E22 — Billetera: bank row and button, the payout notice
 # when something's missing, the wallet card, Ganancias open with its month
 # filter, Historial de pagos closed until tapped.
-appId: com.goryuzmobile
+appId: com.goryuz.app
 name: "E18 Billetera"
 tags: [ambassador, circle]
 ---
