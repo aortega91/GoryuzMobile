@@ -32,6 +32,7 @@ import {
 import GoogleLogo from '@assets/GoogleLogo';
 import { ORIGIN } from '@api/client';
 import { setSession } from '@features/auth/sessionSlice';
+import { syncUserSession } from '@features/auth/api/sessionApi';
 import { AppDispatch } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
 import { AuthTheme } from '@features/auth/theme';
@@ -67,6 +68,20 @@ function getErrorKey(error: any): string {
     return 'auth.loginErrorAccountExists';
   }
   return 'auth.loginErrorGeneric';
+}
+
+/**
+ * Creates or links the zena account (see sessionApi). If that fails, the
+ * Firebase sign-in is undone too, so the app never sits signed in with no
+ * account behind it; the error then shows on the login screen.
+ */
+async function syncOrSignOut(idToken: string) {
+  try {
+    await syncUserSession(idToken);
+  } catch (err) {
+    await auth().signOut().catch(() => {});
+    throw err;
+  }
 }
 
 // ─── Feature pillars ──────────────────────────────────────────────────────────
@@ -114,6 +129,8 @@ function Login() {
       }
       const googleCredential = auth.GoogleAuthProvider.credential(idToken);
       const { user } = await auth().signInWithCredential(googleCredential);
+      // Create or link the zena account before anything asks for /profile.
+      await syncOrSignOut(await user.getIdToken());
       dispatch(
         setSession({
           uid: user.uid,
@@ -149,6 +166,8 @@ function Login() {
           .join(' ');
         await user.updateProfile({ displayName });
       }
+      // Force-refresh: the token must carry the name set just above.
+      await syncOrSignOut(await user.getIdToken(true));
       dispatch(
         setSession({
           uid: user.uid,
