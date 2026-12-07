@@ -26,10 +26,10 @@ const CAMERA_PERMISSION =
     ? PERMISSIONS.IOS.CAMERA
     : PERMISSIONS.ANDROID.CAMERA;
 
-const PHOTO_PERMISSION =
-  Platform.OS === 'ios'
-    ? PERMISSIONS.IOS.PHOTO_LIBRARY
-    : PERMISSIONS.ANDROID.READ_MEDIA_IMAGES;
+// Android needs none: launchImageLibrary opens the system photo picker, and
+// the app doesn't declare READ_MEDIA_IMAGES (see AndroidManifest.xml).
+const PHOTO_PERMISSION: Permission | null =
+  Platform.OS === 'ios' ? PERMISSIONS.IOS.PHOTO_LIBRARY : null;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -120,9 +120,11 @@ function useCameraPermission() {
 
   const openGallery = useCallback(async (options?: Partial<ImageLibraryOptions>): Promise<LaunchResult> => {
     try {
-      const perm = await ensurePermission(PHOTO_PERMISSION, 'photo');
-      if (perm !== 'granted') {
-        return { status: perm === 'blocked' ? 'permission_denied' : 'cancelled', type: 'photo' } as LaunchResult;
+      if (PHOTO_PERMISSION) {
+        const perm = await ensurePermission(PHOTO_PERMISSION, 'photo');
+        if (perm !== 'granted') {
+          return { status: perm === 'blocked' ? 'permission_denied' : 'cancelled', type: 'photo' } as LaunchResult;
+        }
       }
 
       const response = await launchImageLibrary({
