@@ -6,6 +6,9 @@ apply plugin: "com.google.firebase.crashlytics"
 // Bake .env values into BuildConfig/resources so react-native-config's `Config.*` is
 // populated at runtime. Autolinking wires the native module but does NOT apply this —
 // without it every `Config.X` reads back undefined.
+// Debug builds use .env (preview); release builds use .env.production (goryuz.com).
+// Both files are gitignored. Must be set before dotenv.gradle is applied.
+project.ext.envConfigFiles = [debug: ".env", release: ".env.production"]
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
 /**
@@ -137,6 +140,13 @@ tasks.matching { it.name == 'bundleRelease' }.configureEach {
     doFirst {
         if (!hasUploadKey) {
             throw new GradleException("bundleRelease needs the Play upload key: fill in ${uploadPropsFile} (storeFile, storePassword, keyAlias, keyPassword).")
+        }
+        // The Play bundle must talk to production. react-native-config silently
+        // falls back to .env (preview) when .env.production is missing.
+        def prodEnv = file("${rootDir}/../.env.production")
+        def apiUrl = prodEnv.exists() ? prodEnv.readLines().find { it.startsWith('API_URL=') }?.substring(8)?.trim() : null
+        if (!apiUrl?.startsWith('https://goryuz.com/')) {
+            throw new GradleException("bundleRelease must point at production: .env.production needs API_URL=https://goryuz.com/api (found: ${apiUrl ?: 'no file or no API_URL'}).")
         }
     }
 }
