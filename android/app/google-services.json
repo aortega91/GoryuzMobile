@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "718649973201-1sr2oihjds25at0vqfn4jq7mjtgbcehv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goryuz.app",
+            "certificate_hash": "662260c5d4958b60a8493958deb8d35b94e98f37"
+          }
+        },
+        {
+          "client_id": "718649973201-elqdt0ehn98bph4bpiddm3ne32htej2a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goryuz.app",
+            "certificate_hash": "fae0f5430cd3337090012e1e2d82695bf1159af2"
+          }
+        },
+        {
           "client_id": "718649973201-q15uena69obngun2jtho3ehgobf20abr.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -27,6 +43,14 @@
           "android_info": {
             "package_name": "com.goryuz.app",
             "certificate_hash": "03635a5f211659b6d6231b715e00aa36df9527ba"
+          }
+        },
+        {
+          "client_id": "718649973201-tr1rq0u4pjvk1dgmmfh8rshk4i6nofp3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.goryuz.app",
+            "certificate_hash": "6379680372532f05f222e0c2c0f25e3c01fb8fbe"
           }
         },
         {
