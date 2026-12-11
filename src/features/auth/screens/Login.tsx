@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   StatusBar,
   ActivityIndicator,
   Platform,
   Linking,
+  useWindowDimensions,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
@@ -21,13 +24,12 @@ import appleAuth, {
 } from '@invertase/react-native-apple-authentication';
 
 import Touchable from '@components/Touchable';
-import useTheme from '@hooks/useTheme';
 import GoryuzLogo from '@assets/GoryuzLogo';
 import {
   SparklesIcon,
-  UsersIcon,
-  RefreshCwIcon,
-  ShoppingBagIcon,
+  ShirtIcon,
+  RecycleIcon,
+  CalendarDaysIcon,
 } from '@assets/icons';
 import GoogleLogo from '@assets/GoogleLogo';
 import { ORIGIN } from '@api/client';
@@ -35,7 +37,6 @@ import { setSession } from '@features/auth/sessionSlice';
 import { syncUserSession } from '@features/auth/api/sessionApi';
 import { AppDispatch } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
-import { AuthTheme } from '@features/auth/theme';
 
 GoogleSignin.configure({
   webClientId:
@@ -88,12 +89,34 @@ async function syncOrSignOut(idToken: string) {
 
 type PillarIcon = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
-const PILLARS: { Icon: PillarIcon; labelKey: string }[] = [
-  { Icon: SparklesIcon, labelKey: 'auth.loginPillar1' },
-  { Icon: UsersIcon, labelKey: 'auth.loginPillar2' },
-  { Icon: RefreshCwIcon, labelKey: 'auth.loginPillar3' },
-  { Icon: ShoppingBagIcon, labelKey: 'auth.loginPillar4' },
+/** The four things GORYUZ does, in the order the product team ranks them. */
+const PILLARS: { Icon: PillarIcon; titleKey: string; descKey: string }[] = [
+  { Icon: SparklesIcon, titleKey: 'auth.loginPillar1', descKey: 'auth.loginPillar1Desc' },
+  { Icon: ShirtIcon, titleKey: 'auth.loginPillar2', descKey: 'auth.loginPillar2Desc' },
+  { Icon: RecycleIcon, titleKey: 'auth.loginPillar3', descKey: 'auth.loginPillar3Desc' },
+  { Icon: CalendarDaysIcon, titleKey: 'auth.loginPillar4', descKey: 'auth.loginPillar4Desc' },
 ];
+
+/**
+ * The login is shown before the user has picked a theme, so it has a fixed
+ * look of its own: a dark editorial screen with the sand accent of the brand.
+ */
+const C = {
+  background: '#141414',
+  accent: '#D0AC93',
+  title: '#FFFFFF',
+  body: 'rgba(255,255,255,0.7)',
+  card: 'rgba(255,255,255,0.06)',
+  cardBorder: 'rgba(255,255,255,0.12)',
+  pill: 'rgba(20,20,20,0.55)',
+  finePrint: 'rgba(255,255,255,0.62)',
+  link: '#E0C7B4',
+  error: '#FF8A80',
+  googleButton: '#FFFFFF',
+  googleButtonText: '#1F1F1F',
+};
+
+const HERO_IMAGE = require('../../../assets/login-hero.jpg');
 
 /** zena's legal pages, on the same origin as the API. */
 function openLegal(path: 'terms' | 'privacy') {
@@ -105,7 +128,7 @@ function openLegal(path: 'terms' | 'privacy') {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 function Login() {
-  const theme = useTheme() as AuthTheme;
+  const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
   const { t } = useTranslation();
@@ -183,51 +206,60 @@ function Login() {
     }
   };
 
-  const a = theme.auth;
+  const heroHeight = Math.round(windowHeight * 0.52);
 
   return (
-    <View style={[styles.container, { backgroundColor: a.background }]}>
-      <StatusBar barStyle="light-content" backgroundColor={a.heroBackground} />
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      {/* ── Brand panel: the drawer header, plus zena's hero line ── */}
-      <View
-        style={[
-          styles.hero,
-          { backgroundColor: a.heroBackground, borderColor: a.heroBorder, paddingTop: insets.top + 36 },
-        ]}
-      >
-        {/* Watermark — the logo, large and faint, filling the panel on tall screens */}
-        <View style={styles.watermark} pointerEvents="none">
-          <GoryuzLogo size={320} color={a.heroTitle} />
-        </View>
-
-        <View>
-          <View style={styles.logoRow}>
-            <GoryuzLogo size={40} color={a.heroTitle} />
-            <Text style={[styles.wordmark, { color: a.heroTitle }]}>GORYUZ</Text>
-          </View>
-          <Text style={[styles.tagline, { color: a.heroTagline }]}>ZENITH OF STYLE</Text>
-        </View>
-
-        <View>
-          <Text style={[styles.headline, { color: a.heroTitle }]}>{t('auth.loginHeadline')}</Text>
-          <Text style={[styles.lead, { color: a.heroBody }]}>{t('auth.loginLead')}</Text>
-        </View>
+      {/* ── Hero photo, fading into the background ── */}
+      <View style={[styles.hero, { height: heroHeight }]} pointerEvents="none">
+        <Image source={HERO_IMAGE} style={styles.heroImage} resizeMode="cover" />
+        <Svg style={styles.heroFade} width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="heroFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={C.background} stopOpacity="0" />
+              <Stop offset="0.62" stopColor={C.background} stopOpacity="0.88" />
+              <Stop offset="1" stopColor={C.background} stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroFade)" />
+        </Svg>
       </View>
 
-      <View style={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
-        {/* ── Feature tiles: Home's action cards ── */}
-        <View style={styles.tiles}>
-          {PILLARS.map(({ Icon, labelKey }) => (
-            <View
-              key={labelKey}
-              style={[styles.tile, { backgroundColor: a.tileBackground, borderColor: a.tileBorder }]}
-            >
-              <View style={[styles.tileIcon, { backgroundColor: a.tileIconBackground }]}>
-                <Icon size={20} color={a.tileIcon} strokeWidth={2} />
+      {/* ── Brand pill ── */}
+      <View style={[styles.brandPill, { top: insets.top + 16 }]}>
+        <GoryuzLogo size={24} color={C.accent} />
+        <Text style={styles.wordmark}>GORYUZ</Text>
+      </View>
+
+      <View style={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+        {/* ── Headline: always two lines ── */}
+        <View>
+          <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit>
+            {t('auth.loginHeadlineLine1')}
+          </Text>
+          <Text
+            style={[styles.headline, { color: C.accent }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {t('auth.loginHeadlineLine2')}
+          </Text>
+        </View>
+
+        {/* ── The four pillars ── */}
+        <View style={styles.pillars}>
+          {PILLARS.map(({ Icon, titleKey, descKey }) => (
+            <View key={titleKey} style={styles.pillar}>
+              <View style={styles.pillarTitleRow}>
+                <Icon size={18} color={C.accent} strokeWidth={2} />
+                <Text style={styles.pillarTitle} numberOfLines={1} adjustsFontSizeToFit>
+                  {t(titleKey)}
+                </Text>
               </View>
-              <Text style={[styles.tileLabel, { color: a.tileText }]} numberOfLines={2}>
-                {t(labelKey)}
+              <Text style={styles.pillarDesc} numberOfLines={2}>
+                {t(descKey)}
               </Text>
             </View>
           ))}
@@ -235,28 +267,20 @@ function Login() {
 
         {/* ── Sign-in ── */}
         <View>
-          {errorKey ? (
-            <Text style={[styles.errorText, { color: a.errorText }]}>{t(errorKey)}</Text>
-          ) : null}
+          {errorKey ? <Text style={styles.errorText}>{t(errorKey)}</Text> : null}
 
           <Touchable
-            style={[
-              styles.googleButton,
-              { backgroundColor: a.googleButtonBackground, borderColor: a.googleButtonBorder },
-              isLoading && styles.disabled,
-            ]}
+            style={[styles.googleButton, isLoading && styles.disabled]}
             onPress={handleGoogleSignIn}
             disabled={isLoading}
             borderRadius={14}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color={a.googleButtonText} />
+              <ActivityIndicator size="small" color={C.googleButtonText} />
             ) : (
               <>
                 <GoogleLogo size={20} />
-                <Text style={[styles.googleButtonLabel, { color: a.googleButtonText }]}>
-                  {t('auth.loginButton')}
-                </Text>
+                <Text style={styles.googleButtonLabel}>{t('auth.loginButton')}</Text>
               </>
             )}
           </Touchable>
@@ -265,7 +289,7 @@ function Login() {
           {Platform.OS === 'ios' && appleAuth.isSupported ? (
             <View pointerEvents={isLoading ? 'none' : 'auto'} style={isLoading && styles.disabled}>
               <AppleButton
-                buttonStyle={theme.dark ? AppleButton.Style.WHITE : AppleButton.Style.BLACK}
+                buttonStyle={AppleButton.Style.WHITE}
                 buttonType={AppleButton.Type.SIGN_IN}
                 style={styles.appleButton}
                 cornerRadius={14}
@@ -274,13 +298,13 @@ function Login() {
             </View>
           ) : null}
 
-          <Text style={[styles.finePrint, { color: a.finePrint }]}>
+          <Text style={styles.finePrint}>
             {t('auth.loginTermsPrefix')}{' '}
-            <Text style={[styles.link, { color: a.link }]} onPress={() => openLegal('terms')}>
+            <Text style={styles.link} onPress={() => openLegal('terms')}>
               {t('auth.loginTermsLink')}
             </Text>
             {' '}{t('auth.loginTermsAnd')}{' '}
-            <Text style={[styles.link, { color: a.link }]} onPress={() => openLegal('privacy')}>
+            <Text style={styles.link} onPress={() => openLegal('privacy')}>
               {t('auth.loginPrivacyLink')}
             </Text>
             .
@@ -296,95 +320,96 @@ function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: C.background,
   },
-  // Brand panel — same logo row and tagline as the drawer header. It takes the
-  // spare height, so the sign-in block stays anchored at the bottom on any screen.
   hero: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 28,
-    paddingBottom: 36,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  watermark: {
     position: 'absolute',
-    right: -90,
-    top: '32%',
-    opacity: 0.06,
+    top: 0,
+    left: 0,
+    right: 0,
   },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+  heroImage: {
+    width: '100%',
+    height: '100%',
   },
-  wordmark: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: 3,
+  // The bottom half of the photo melts into the background behind the copy.
+  heroFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '50%',
   },
-  tagline: {
-    marginTop: 6,
-    marginLeft: 2,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 4,
-  },
-  headline: {
-    marginTop: 32,
-    fontSize: 30,
-    fontWeight: '800',
-    lineHeight: 37,
-  },
-  lead: {
-    marginTop: 12,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  body: {
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    gap: 28,
-  },
-  // Feature tiles — Home's action cards
-  tiles: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  tile: {
-    width: '47.5%',
-    flexGrow: 1,
+  brandPill: {
+    position: 'absolute',
+    left: 24,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
+    paddingVertical: 8,
+    paddingLeft: 10,
+    paddingRight: 14,
+    borderRadius: 999,
+    backgroundColor: C.pill,
   },
-  tileIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tileLabel: {
-    flex: 1,
-    fontSize: 13,
+  wordmark: {
+    color: C.title,
+    fontSize: 17,
     fontWeight: '700',
-    lineHeight: 17,
+    letterSpacing: 3,
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    paddingHorizontal: 24,
+    gap: 22,
+  },
+  headline: {
+    color: C.title,
+    fontSize: 30,
+    fontWeight: '800',
+    lineHeight: 36,
+    letterSpacing: -0.3,
+  },
+  pillars: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  pillar: {
+    flexBasis: '46%',
+    flexGrow: 1,
+    gap: 6,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.cardBorder,
+    backgroundColor: C.card,
+  },
+  pillarTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  pillarTitle: {
+    flex: 1,
+    color: C.title,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  pillarDesc: {
+    color: C.body,
+    fontSize: 12,
+    lineHeight: 16,
   },
   errorText: {
+    color: C.error,
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 12,
     paddingHorizontal: 8,
   },
-  // Google button — Google's neutral style with the official G
+  // Google button — Google's neutral (white) style with the official G
   googleButton: {
     height: 54,
     flexDirection: 'row',
@@ -392,9 +417,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     borderRadius: 14,
-    borderWidth: 1,
+    backgroundColor: C.googleButton,
   },
   googleButtonLabel: {
+    color: C.googleButtonText,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -406,12 +432,14 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   finePrint: {
-    marginTop: 16,
+    marginTop: 14,
+    color: C.finePrint,
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
   },
   link: {
+    color: C.link,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },
