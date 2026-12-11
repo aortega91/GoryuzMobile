@@ -11,10 +11,27 @@ const resources = {
   pt: { translation: pt },
 };
 
+type SupportedLanguage = keyof typeof resources;
+
+/**
+ * The phone's language, if the app has it; Spanish otherwise. This is what the
+ * screens before sign-in (login, loading) are shown in. Once signed in, the
+ * language saved in the user's profile takes over (see Home and Profile).
+ */
+function getDeviceLanguage(): SupportedLanguage {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? '';
+    const code = locale.slice(0, 2).toLowerCase();
+    return code in resources ? (code as SupportedLanguage) : 'es';
+  } catch {
+    return 'es';
+  }
+}
+
 i18n.use(initReactI18next).init({
   resources,
-  lng: 'es', // Primary language is Spanish
-  fallbackLng: 'en',
+  lng: getDeviceLanguage(),
+  fallbackLng: 'es',
   interpolation: {
     escapeValue: false, // React already escapes
   },
