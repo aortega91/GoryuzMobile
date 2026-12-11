@@ -45,11 +45,27 @@ GoogleSignin.configure({
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function isCancellation(error: any): boolean {
+  return (
+    error?.code === statusCodes.SIGN_IN_CANCELLED ||
+    error?.code === appleAuth.Error.CANCELED
+  );
+}
+
+/**
+ * Sends a failed login to Crashlytics, with the provider and the error code
+ * (e.g. Google's DEVELOPER_ERROR, code 10, when the app's SHA-1 isn't
+ * registered). The user backing out of the picker isn't a failure.
+ */
+function logLoginError(provider: 'google' | 'apple', error: any) {
+  if (isCancellation(error)) {
+    return;
+  }
+  logError(error, `login_${provider}${error?.code != null ? `:${error.code}` : ''}`);
+}
+
 function getErrorKey(error: any): string {
-  if (
-    error.code === statusCodes.SIGN_IN_CANCELLED ||
-    error.code === appleAuth.Error.CANCELED
-  ) {
+  if (isCancellation(error)) {
     return 'auth.loginErrorCancelled';
   }
   if (
@@ -140,6 +156,7 @@ function Login() {
         }),
       );
     } catch (error: any) {
+      logLoginError('google', error);
       setErrorKey(getErrorKey(error));
     } finally {
       setIsLoading(false);
@@ -177,6 +194,7 @@ function Login() {
         }),
       );
     } catch (error: any) {
+      logLoginError('apple', error);
       setErrorKey(getErrorKey(error));
     } finally {
       setIsLoading(false);
