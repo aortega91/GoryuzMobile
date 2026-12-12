@@ -17,6 +17,7 @@ import AuthedImage from '@components/AuthedImage';
 import Touchable from '@components/Touchable';
 import UpgradeModal from '@components/UpgradeModal';
 import useStylesTheme from '@hooks/useStylesTheme';
+import usePlanAccess from '@hooks/usePlanAccess';
 import useCameraPermission from '@hooks/useCameraPermission';
 import {
   ArrowLeftIcon,
@@ -143,7 +144,10 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
   const [error, setError] = useState<string | null>(null);
 
   const busy = isGenerating || isSaving;
-  const isVip = profile?.plan === 'vip';
+  // zena: beauty is gated by its own action in the tarifario (Glow and up today).
+  const { isAllowed, requiredPlan } = usePlanAccess();
+  const beautyAction = kind === 'hair' ? 'haircut' : kind;
+  const isVip = isAllowed(beautyAction);
   // Face first: beauty needs a close-up. The generated face avatar beats the
   // raw photo, which would hand the model a full body with a tiny face.
   const canvas = profile?.faceAvatarImage || profile?.avatarImage || profile?.bodyImage || null;
@@ -295,7 +299,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
   };
 
   if (!isVip) {
-    return <UpgradeModal visible requiredPlan="vip" onUpgrade={onClose} onClose={onClose} />;
+    return <UpgradeModal visible requiredPlan={requiredPlan(beautyAction)} onUpgrade={onClose} onClose={onClose} />;
   }
 
   const renderSegment = (
