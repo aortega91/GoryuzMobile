@@ -25,12 +25,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import Touchable from '@components/Touchable';
 import AuthedImage from '@components/AuthedImage';
 import UpgradeModal, { RequiredPlan, requiredPlanFromError } from '@components/UpgradeModal';
+import { ApiError } from '@api/client';
 import {
   ArrowLeftIcon,
   BotIcon,
   CheckIcon,
   GemIcon,
   HistoryIcon,
+  LockIcon,
   PlusIcon,
   RotateCcwIcon,
   SaveIcon,
@@ -38,6 +40,7 @@ import {
   SparklesIcon,
 } from '@assets/icons';
 import useStylesTheme from '@hooks/useStylesTheme';
+import usePlanAccess from '@hooks/usePlanAccess';
 import { AppDispatch, RootState } from '@utilities/store';
 import toast from '@utilities/toast';
 import { loadProfile } from '@features/home/profileSlice';
@@ -48,21 +51,23 @@ import { asDataUrl, combineOutfit, generateOutfitName } from '../../api/stylesGe
 import {
   COMBINE_OUTFIT_GEM_COST,
   STYLIST_CHAT_GEM_COST,
+  VISIONARY_CHAT_GEM_COST,
   StylistChatMessage,
   StylistChatSession,
   newChatId,
   parseStylistResponse,
   saveStylistChatSession,
   sendStylistMessage,
-  usesAdvancedModel,
 } from '../../api/stylistChatApi';
 import ChatText from './ChatText';
 import ClosetPickerSheet from './ClosetPickerSheet';
 import StylistChatHistory from './StylistChatHistory';
 import StylistChatInfoSheet from './StylistChatInfoSheet';
+import OutOfGemsModal from './OutOfGemsModal';
 
 /** A message that failed (or whose reply failed) stays on screen but is not sent back as history. */
-type ChatMessage = StylistChatMessage & { excluded?: boolean };
+/** `outOfGems`: the server answered 402 — the bubble carries a "Conseguir gemas" button. */
+type ChatMessage = StylistChatMessage & { excluded?: boolean; outOfGems?: boolean };
 
 interface Naming {
   messageId: string;
@@ -86,7 +91,12 @@ function persistSession(session: StylistChatSession) {
   saveStylistChatSession({ ...session, messages }).catch(() => {});
 }
 
-function StylistChat() {
+interface Props {
+  /** Where "Conseguir gemas" leads: plans and gem packs (the chat closes first). */
+  onGetGems?: () => void;
+}
+
+function StylistChat({ onGetGems }: Props) {
   const { t, i18n } = useTranslation();
   const { styles: s } = useStylesTheme();
   const dispatch = useDispatch<AppDispatch>();
@@ -101,11 +111,21 @@ function StylistChat() {
   const longitude = useSelector((state: RootState) => state.location.longitude);
 
   const aiName = profile?.aiName || 'GORYUZ';
+  const openedVisionary = useSelector((state: RootState) => state.styles?.stylistChatVisionary ?? false);
+  const autoSend = useSelector((state: RootState) => state.styles?.stylistChatAutoSend ?? false);
+  const { isAllowed, requiredPlan } = usePlanAccess();
+  const visionaryAllowed = isAllowed('chatVisionary');
+  // Modo Visionario is chosen per message (zena), never implied by the plan.
+  const [visionary, setVisionary] = useState(openedVisionary);
+  const messageCost = visionary ? VISIONARY_CHAT_GEM_COST : STYLIST_CHAT_GEM_COST;
   // zena only greets on the advanced model; on the basic one the chat opens empty.
-  const welcome = usesAdvancedModel(profile) ? t('styles.stylistChat.welcome', { name: aiName }) : null;
+  const welcome = openedVisionary ? t('styles.stylistChat.welcome', { name: aiName }) : null;
 
   const [session, setSession] = useState<StylistChatSession>(() => newSession(welcome));
-  const [input, setInput] = useState(draft);
+  // A message from Inicio (the occasion) is sent once, as zena's `pendingPrompt`.
+  const [input, setInput] = useState(autoSend ? '' : draft);
+  const pendingSent = useRef(false);
+  const [outOfGemsOpen, setOutOfGemsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [gemsSpent, setGemsSpent] = useState(0);
   const [tab, setTab] = useState<'chat' | 'history'>('chat');
@@ -157,6 +177,20 @@ function StylistChat() {
     setInput('');
   };
 
+  const toggleVisionary = () => {
+    if (!visionaryAllowed) {
+      setUpgradePlan(requiredPlan('chatVisionary'));
+      return;
+    }
+    setVisionary(v => !v);
+  };
+
+  const getGems = () => {
+    setOutOfGemsOpen(false);
+    dispatch(closeStylistChat());
+    onGetGems?.();
+  };
+
   // ─── Sending ───────────────────────────────────────────────────────────────
 
   const send = async (text: string, picked?: ClothingItem[]) => {
@@ -181,8 +215,9 @@ function StylistChat() {
         selectedItems: picked?.map(i => i.name),
         history,
         context: { closet, savedOutfits, profile, location },
+        visionary: visionary && visionaryAllowed,
       });
-      setGemsSpent(n => n + STYLIST_CHAT_GEM_COST);
+      setGemsSpent(n => n + messageCost);
       dispatch(loadProfile());
       const parsed = parseStylistResponse(reply, closet, t('styles.stylistChat.fallbackSuggestion'));
       appendMessage({
@@ -192,14 +227,39 @@ function StylistChat() {
         outfitSuggestion: parsed.outfit?.length ? parsed.outfit : undefined,
       });
     } catch (err) {
-      const plan = requiredPlanFromError(err);
-      if (plan) setUpgradePlan(plan);
       updateMessage(userMessage.id, { excluded: true });
+      if (err instanceof ApiError && err.status === 402) {
+        // Out of gems: the reason in the conversation, with its way out, and
+        // the sheet to get more — never the generic "tuve un problema".
+        appendMessage({
+          id: newChatId(),
+          role: 'model',
+          text: t('styles.stylistChat.outOfGems', { gems: messageCost }),
+          excluded: true,
+          outOfGems: true,
+        });
+        setOutOfGemsOpen(true);
+        return;
+      }
+      const plan = requiredPlanFromError(err);
+      if (plan) {
+        // The upgrade modal says it all; no raw error under it.
+        setUpgradePlan(plan);
+        return;
+      }
       appendMessage({ id: newChatId(), role: 'model', text: t('styles.stylistChat.error'), excluded: true });
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!autoSend || pendingSent.current || !draft.trim()) return;
+    if (closetStatus === 'idle' || closetStatus === 'loading') return;
+    pendingSent.current = true;
+    send(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, closetStatus]);
 
   const handleItemsPicked = (items: ClothingItem[]) => {
     setPickerOpen(false);
@@ -387,6 +447,17 @@ function StylistChat() {
           ]}
         >
           {!!item.text && <ChatText text={item.text} color={textColor} />}
+          {item.outOfGems && (
+            <Touchable
+              onPress={getGems}
+              borderRadius={12}
+              style={[styles.getGems, { backgroundColor: s.chatGenerateBackground }]}
+            >
+              <Text style={[styles.getGemsText, { color: s.chatGenerateText }]}>
+                {t('styles.stylistChat.getGems')}
+              </Text>
+            </Touchable>
+          )}
           {!!item.outfitSuggestion?.length && (
             <View style={styles.suggestion}>
               <View style={styles.dividerRow}>
@@ -478,6 +549,22 @@ function StylistChat() {
           {/* Gems spent in this chat — every charged action adds its own price */}
           <View style={[styles.gemBar, { backgroundColor: s.chatGemBarBackground }]}>
             <Text style={[styles.gemBarText, { color: s.chatGemBarText }]}>{t('styles.stylistChat.gemsSpent')}</Text>
+            <Touchable
+              onPress={toggleVisionary}
+              borderRadius={12}
+              style={[
+                styles.visionary,
+                { borderColor: s.chatSaveBorder },
+                visionary && { backgroundColor: s.chatGenerateBackground, borderColor: s.chatGenerateBackground },
+              ]}
+              accessibilityLabel={t('styles.stylistChat.visionaryA11y', { cost: VISIONARY_CHAT_GEM_COST })}
+              accessibilityState={{ selected: visionary }}
+            >
+              {!visionaryAllowed && <LockIcon size={11} color={s.chatGemBarText} strokeWidth={2.6} />}
+              <Text style={[styles.visionaryText, { color: visionary ? s.chatGenerateText : s.chatGemBarText }]}>
+                {t('styles.stylistChat.visionary')}
+              </Text>
+            </Touchable>
             <View style={styles.gemValue}>
               <GemIcon size={14} color={s.chatGemIcon} />
               <Text style={[styles.gemValueText, { color: s.chatGemValue }]}>{gemsSpent}</Text>
@@ -536,7 +623,7 @@ function StylistChat() {
                     onPress={() => send(input)}
                     disabled={!canSend}
                     borderRadius={20}
-                    accessibilityLabel={t('styles.stylistChat.sendA11y', { cost: STYLIST_CHAT_GEM_COST })}
+                    accessibilityLabel={t('styles.stylistChat.sendA11y', { cost: messageCost })}
                     style={[
                       styles.send,
                       { backgroundColor: canSend ? s.chatSendBackground : s.chatSendDisabledBackground },
@@ -567,6 +654,13 @@ function StylistChat() {
         <ClosetPickerSheet closet={closet} onClose={() => setPickerOpen(false)} onConfirm={handleItemsPicked} />
       )}
       {infoOpen && <StylistChatInfoSheet aiName={aiName} onClose={() => setInfoOpen(false)} />}
+      <OutOfGemsModal
+        visible={outOfGemsOpen}
+        cost={messageCost}
+        balance={profile?.tokens ?? null}
+        onGetGems={getGems}
+        onClose={() => setOutOfGemsOpen(false)}
+      />
       <UpgradeModal
         visible={upgradePlan !== null}
         requiredPlan={upgradePlan ?? 'vip'}
@@ -579,6 +673,14 @@ function StylistChat() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  getGems: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  getGemsText: { fontSize: 13, fontWeight: '700' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -611,6 +713,16 @@ const styles = StyleSheet.create({
   },
   gemBarText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1.6 },
   gemValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  visionary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  visionaryText: { fontSize: 11, fontWeight: '700' },
   gemValueText: { fontSize: 14, fontWeight: '700' },
   list: { padding: 16, gap: 18 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
