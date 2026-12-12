@@ -36,6 +36,8 @@ export interface UpdateProfilePayload {
   savedDrapeColors?: { id: string; hex: string; name: string; result: string }[];
   availableTags?: string[];
   useAdvancedModel?: boolean;
+  /** Inicio's shortcuts, in order (zena normalises and caps them at 8). */
+  homeShortcuts?: string[];
 }
 
 export function updateProfile(payload: UpdateProfilePayload): Promise<UserProfile> {
