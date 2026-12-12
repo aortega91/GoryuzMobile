@@ -105,7 +105,7 @@
     "edit": "Editar",
     "addShortcut": "Agregar atajo",
     "shortcutsEditTitle": "Tus atajos",
-    "shortcutsEditHint": "Elige los que quieres tener a mano en el inicio.",
+    "shortcutsEditHint": "Elige hasta {{max}} accesos para tu inicio.",
     "shortcut_addItems": "Añadir prendas",
     "shortcut_avatar": "Mi avatar",
     "shortcut_colorimetry": "Colorimetría",
@@ -113,7 +113,16 @@
     "shortcut_sellItem": "Vender prenda",
     "shortcut_myLooks": "Mis looks",
     "shortcut_stylePrompt": "Mi estilo",
-    "shortcut_closet": "Mi armario"
+    "shortcut_closet": "Mi clóset",
+    "onboardingTask_fiveItems": "Llena tu clóset con 5 prendas",
+    "onboardingTask_chatStylist": "Pídele un look a tu estilista IA",
+    "shortcut_createOutfit": "Crear outfit",
+    "shortcut_beauty": "Estilos con IA",
+    "shortcut_stylistChat": "Estilista IA",
+    "shortcut_friends": "Amigos",
+    "shortcut_messages": "Mensajes",
+    "shortcutsLimit": "Puedes tener hasta {{max}} atajos.",
+    "shortcutsSaveError": "No pudimos guardar tus atajos. Inténtalo de nuevo."
   },
   "menu": {
     "home": "Inicio",
@@ -1255,7 +1264,15 @@
       "example3": "Viaje a París en invierno: un look elegante con lo que tengo.",
       "example4": "¿Con qué combino la chaqueta vaquera que subí ayer?",
       "infoFooter": "Cuanto más completo tengas el armario y el avatar, mejores son sus propuestas. Si algo falla, no se te cobra.",
-      "understood": "Entendido"
+      "understood": "Entendido",
+      "outOfGems": "Te quedaste sin gemas: este mensaje cuesta {{gems}}. Consigue más y seguimos con tu look.",
+      "getGems": "Conseguir gemas",
+      "outOfGemsTitle": "Te quedaste sin gemas",
+      "outOfGemsBody": "Este mensaje cuesta {{gems}} y te quedan {{balance}}. Consigue más y seguimos con tu look.",
+      "outOfGemsBodyNoBalance": "Este mensaje cuesta {{gems}}. Consigue más y seguimos con tu look.",
+      "notNow": "Ahora no",
+      "visionary": "Visionario",
+      "visionaryA11y": "Modo Visionario, {{cost}} gemas por mensaje"
     },
     "outfitForDate": "Atuendo del",
     "pickerMultipleHint": "Puedes elegir varios.",
