@@ -72,6 +72,8 @@ export interface UserProfile {
   pushEnabled: boolean | null;
   /** Push for messages and friend requests; null counts as on. */
   pushMessagesEnabled: boolean | null;
+  /** Inicio's "Tus atajos" (zena `users.home_shortcuts`); null = the defaults. Absent on older servers. */
+  homeShortcuts?: string[] | null;
 }
 
 // ─── API call ─────────────────────────────────────────────────────────────────

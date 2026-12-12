@@ -13,7 +13,15 @@ import { apiGet } from '@api/client';
 export type PlanId = 'free' | 'standard' | 'vip';
 
 /** Action keys the app checks before opening a feature (zena `ActionKey`). */
-export type GatedAction = 'outfitIdea' | 'autoAssign' | 'chatVisionary' | 'haircut' | 'makeup' | 'nails';
+export type GatedAction =
+  | 'outfitIdea'
+  | 'autoAssign'
+  | 'chatVisionary'
+  | 'haircut'
+  | 'makeup'
+  | 'nails'
+  | 'generateAvatar'
+  | 'combineOutfit';
 
 export interface PricingPlan {
   id: string;
