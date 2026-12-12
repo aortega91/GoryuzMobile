@@ -99,6 +99,12 @@ interface StylesProps {
   initialTab?: StylesTab;
   /** Colour results' "see my closet" link; hidden while the host doesn't pass it. */
   onGoToCloset?: () => void;
+  /**
+   * One-shot entry from Inicio (zena `viewStore.pendingIntent`): opens a
+   * creator straight away — Cápsula (`ideas`), Estilos con IA (`hair`) or
+   * "Crear outfit" (`manual`). Read once, on mount.
+   */
+  initialCreator?: 'ideas' | 'hair' | 'manual' | null;
 }
 type Sheet = 'detail' | 'tags' | 'schedule' | 'techSheet' | null;
 type KindFilter = OutfitKind | 'all';
@@ -122,7 +128,7 @@ const KIND_TABS: { id: KindFilter; Icon: IconCmp; labelKey: string }[] = [
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 
-function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
+function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: StylesProps) {
   const { t, i18n } = useTranslation();
   const theme = useStylesTheme();
   const s = theme.styles;
@@ -433,6 +439,14 @@ function Styles({ initialTab = 'looks', onGoToCloset }: StylesProps) {
     }
     setCreator(next);
   };
+
+  const creatorIntentHandled = useRef(false);
+  useEffect(() => {
+    if (creatorIntentHandled.current || !initialCreator) return;
+    creatorIntentHandled.current = true;
+    openCreator(initialCreator);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCreator]);
 
   const handleCreatorSaved = () => {
     setActiveTab('looks');

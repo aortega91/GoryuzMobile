@@ -42,7 +42,7 @@ import Collection from '@features/collection/screens/Collection';
 import Styles, { type StylesTab } from '@features/styles/screens/Styles';
 import Schedule from '@features/schedule/screens/Schedule';
 import StylistChat from '@features/styles/components/stylistChat/StylistChat';
-import { openStylistChat } from '@features/styles/stylesSlice';
+import { openStylistChat, setStylistChatMode } from '@features/styles/stylesSlice';
 import Profile, { ProfileTab } from '@features/profile/screens/Profile';
 import Discover from '@features/discover/screens/Discover';
 import SecondLife from '@features/secondLife/screens/SecondLife';
@@ -274,10 +274,15 @@ function Home() {
   // checklist tasks and cleared by every other navigation.
   const [stylesTab, setStylesTab] = useState<StylesTab>('looks');
   const [closetOpenAdd, setClosetOpenAdd] = useState(false);
+  // One-shot intents from Inicio (zena `viewStore.pendingIntent`): open a modal
+  // in the next view, then forget it. Not persisted.
+  const [stylesCreator, setStylesCreator] = useState<'ideas' | 'hair' | 'manual' | null>(null);
+  const [scheduleIntent, setScheduleIntent] = useState<'newTrip' | 'autoAssign' | null>(null);
 
   useEffect(() => {
-    if (activeModule !== 'styles') { setStylesTab('looks'); }
+    if (activeModule !== 'styles') { setStylesTab('looks'); setStylesCreator(null); }
     if (activeModule !== 'closet') { setClosetOpenAdd(false); }
+    if (activeModule !== 'schedule') { setScheduleIntent(null); }
   }, [activeModule]);
 
   const openStyles = useCallback((tab: StylesTab = 'looks') => {
@@ -286,10 +291,27 @@ function Home() {
   }, []);
 
   // Agenda's "AI suggestion": like zena, it lands on Styles with the stylist chat open.
+  // Prefills the chat (Agenda's "Sugerencia IA").
   const askStylist = useCallback((draft: string) => {
     openStyles('looks');
+    dispatch(setStylistChatMode({ visionary: false, autoSend: false }));
     dispatch(openStylistChat(draft));
   }, [dispatch, openStyles]);
+  // Inicio: the occasion is sent once, in the mode chosen there (zena `pendingPrompt`).
+  const askStylistFromHome = useCallback((draft: string, visionary = false) => {
+    openStyles('looks');
+    dispatch(setStylistChatMode({ visionary, autoSend: true }));
+    dispatch(openStylistChat(draft));
+  }, [dispatch, openStyles]);
+  const openStylesWith = useCallback((creator: 'ideas' | 'hair' | 'manual') => {
+    setStylesTab('looks');
+    setStylesCreator(creator);
+    setActiveModule('styles');
+  }, []);
+  const openScheduleWith = useCallback((intent: 'newTrip' | 'autoAssign') => {
+    setScheduleIntent(intent);
+    setActiveModule('schedule');
+  }, []);
   // Which view Community opens into. The TopBar message icon (always visible)
   // opens it straight to `messages`; the drawer opens the default `connections`.
   const [communityView, setCommunityView] = useState<'connections' | 'messages'>('connections');
@@ -310,7 +332,6 @@ function Home() {
   // ─── Inicio: closet state + "first steps" onboarding ─────────────────────────
   const closetItemsCount = useSelector((state: RootState) => state.collection.items.length);
   const closetStatus = useSelector((state: RootState) => state.collection.status);
-  const hasItems = closetStatus === 'succeeded' ? closetItemsCount > 0 : null;
   const visitedModules = useSelector(
     (state: RootState) => state.onboarding.visitedModules ?? [],
   );
@@ -548,10 +569,16 @@ function Home() {
         setCommunityView('messages');
         setActiveModule('community');
         break;
+      case 'fiveItems':
+        handleAddItems();
+        break;
+      case 'chatStylist':
+        askStylist('');
+        break;
       default:
         logError(new Error(`Unknown onboarding task: ${String(task)}`), 'Home.handleOnboardingTask');
     }
-  }, [handleAddItems, openStyles]);
+  }, [askStylist, handleAddItems, openStyles]);
 
   const handleNavigate = useCallback((module: ActiveModule) => {
     setIsDrawerOpen(false);
@@ -788,16 +815,28 @@ function Home() {
             <HomePanel
               profile={profile}
               fallbackName={user?.displayName}
-              hasItems={hasItems}
               onboarding={onboarding}
               onClaimReward={handleClaimReward}
               isClaimingReward={isClaimingReward}
               isRefreshing={isRefreshing}
               onRefresh={handleRefreshHome}
-              onOpenStyles={() => openStyles('looks')}
-              onOpenAvatar={() => openStyles('body')}
+              onAskStylist={askStylistFromHome}
               onAddItems={handleAddItems}
-              onOpenCommunity={() => { setCommunityView('connections'); setActiveModule('community'); }}
+              onOpenCapsule={() => openStylesWith('ideas')}
+              onOpenBeauty={() => openStylesWith('hair')}
+              onOpenCreateOutfit={() => openStylesWith('manual')}
+              onOpenSecondLife={() => setActiveModule('second_life')}
+              onOpenAgenda={() => setActiveModule('schedule')}
+              onNewTrip={() => openScheduleWith('newTrip')}
+              onAutoAssign={() => openScheduleWith('autoAssign')}
+              onOpenFriends={() => { setCommunityView('connections'); setActiveModule('community'); }}
+              onOpenMessages={() => { setCommunityView('messages'); setActiveModule('community'); }}
+              onOpenAvatar={() => openStyles('body')}
+              onOpenColorimetry={() => openStyles('colorimetry')}
+              onOpenStylePrompt={() => openStyles('prompt')}
+              onOpenLooks={() => openStyles('looks')}
+              onOpenCloset={() => setActiveModule('closet')}
+              onOpenPlans={openPlans}
               onTaskPress={handleOnboardingTask}
             />
           )}
@@ -832,8 +871,17 @@ function Home() {
               onBuyGems={openPlans}
             />
           )}
-          {activeModule === 'styles' && <Styles initialTab={stylesTab} onGoToCloset={() => handleNavigate('closet')} />}
-          {activeModule === 'schedule' && <Schedule onAskStylist={askStylist} onViewPlans={openPlans} onGoToOutfits={() => openStyles('looks')} />}
+          {activeModule === 'styles' && (
+            <Styles initialTab={stylesTab} initialCreator={stylesCreator} onGoToCloset={() => handleNavigate('closet')} />
+          )}
+          {activeModule === 'schedule' && (
+            <Schedule
+              onAskStylist={askStylist}
+              onViewPlans={openPlans}
+              onGoToOutfits={() => openStyles('looks')}
+              initialIntent={scheduleIntent}
+            />
+          )}
           {activeModule === 'profile' && (
             <Profile onViewPlans={openPlans} entry={profileEntry} />
           )}
@@ -928,7 +976,7 @@ function Home() {
       )}
 
       {/* Stylist chat — opened from Styles or Agenda, outlives module switches */}
-      {stylistChatOpen && <StylistChat />}
+      {stylistChatOpen && <StylistChat onGetGems={openPlans} />}
 
       {/* Publish sheet — mounted over the LookBook panel */}
       {showPublishSheet && (

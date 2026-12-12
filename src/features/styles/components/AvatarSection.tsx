@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import AuthedImage from '@components/AuthedImage';
 import Touchable from '@components/Touchable';
 import useStylesTheme from '@hooks/useStylesTheme';
+import usePlanAccess from '@hooks/usePlanAccess';
 import useCameraPermission from '@hooks/useCameraPermission';
 import {
   CameraIcon,
@@ -69,9 +70,12 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
   const [isGeneratingBody, setIsGeneratingBody] = useState(false);
   const [isGeneratingFace, setIsGeneratingFace] = useState(false);
 
-  const isVip = profile?.plan === 'vip';
+  // zena: the avatar and dressing it come from the tarifario (`generateAvatar`,
+  // `combineOutfit`), never from the plan name.
+  const { isAllowed } = usePlanAccess();
+  const isVip = isAllowed('generateAvatar');
   // `useAvatarGeneration` arrives null until touched: only an explicit true counts.
-  const useAvatarInOutfits = isVip && profile?.useAvatarGeneration === true;
+  const useAvatarInOutfits = isAllowed('combineOutfit') && profile?.useAvatarGeneration === true;
   const busy = validating != null || isGeneratingBody || isGeneratingFace;
 
   const showError = (title: string, message: string) => setNotice({ title, message });

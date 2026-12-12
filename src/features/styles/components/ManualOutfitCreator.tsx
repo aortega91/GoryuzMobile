@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import AuthedImage from '@components/AuthedImage';
 import Touchable from '@components/Touchable';
 import useStylesTheme from '@hooks/useStylesTheme';
+import usePlanAccess from '@hooks/usePlanAccess';
 import {
   ArrowLeftIcon,
   ChevronDownIcon,
@@ -94,7 +95,8 @@ function ManualOutfitCreator({
   const selectedItems = useMemo(() => Object.values(selection).flat() as ClothingItem[], [selection]);
   const avatarImage = profile?.bodyImage || profile?.avatarImage || '';
   // `useAvatarGeneration` arrives null until touched: only an explicit true counts.
-  const avatarEnabled = profile?.plan === 'vip' && profile?.useAvatarGeneration === true;
+  const { isAllowed } = usePlanAccess();
+  const avatarEnabled = isAllowed('combineOutfit') && profile?.useAvatarGeneration === true;
   const busy = saving || isRendering || isAdvising;
 
   const byCategory = useMemo(() => {

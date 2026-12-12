@@ -31,6 +31,10 @@ interface StylesState {
    * Agenda can both open it). The string is the text pre-filled in its input.
    */
   stylistChatDraft: string | null;
+  /** Modo Visionario as chosen where the chat was opened from (Inicio). */
+  stylistChatVisionary: boolean;
+  /** Inicio's occasion is sent on open (zena `pendingPrompt`); other drafts only prefill. */
+  stylistChatAutoSend: boolean;
 }
 
 const initialState: StylesState = {
@@ -40,6 +44,8 @@ const initialState: StylesState = {
   closetStatus: 'idle',
   createChoiceRequested: false,
   stylistChatDraft: null,
+  stylistChatVisionary: false,
+  stylistChatAutoSend: false,
 };
 
 // ─── Thunks ───────────────────────────────────────────────────────────────────
@@ -98,8 +104,14 @@ const stylesSlice = createSlice({
     openStylistChat: (state, action: PayloadAction<string | undefined>) => {
       state.stylistChatDraft = action.payload ?? '';
     },
+    setStylistChatMode: (state, action: PayloadAction<{ visionary: boolean; autoSend: boolean }>) => {
+      state.stylistChatVisionary = action.payload.visionary;
+      state.stylistChatAutoSend = action.payload.autoSend;
+    },
     closeStylistChat: state => {
       state.stylistChatDraft = null;
+      state.stylistChatVisionary = false;
+      state.stylistChatAutoSend = false;
     },
   },
   extraReducers: builder => {
@@ -182,6 +194,7 @@ export const {
   requestCreateChoice,
   clearCreateChoiceRequest,
   openStylistChat,
+  setStylistChatMode,
   closeStylistChat,
 } = stylesSlice.actions;
 

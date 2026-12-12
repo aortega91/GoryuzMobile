@@ -26,12 +26,22 @@ export const ONBOARDING_TASK_KEYS = [
   'secondLife',
   'friend',
   'message',
+  // Without the Agenda, zena swaps firstTrip / scheduleOutfit for these two.
+  'fiveItems',
+  'chatStylist',
 ] as const;
 
 export type OnboardingTaskKey = (typeof ONBOARDING_TASK_KEYS)[number];
 
 export interface OnboardingStatus {
-  tasks: Record<OnboardingTaskKey, boolean>;
+  /**
+   * The ten tasks of this user, in order. Which ten depends on the plan (zena
+   * `onboardingTaskKeysFor`): render this list, not ONBOARDING_TASK_KEYS.
+   * Absent on servers older than the new Inicio.
+   */
+  taskKeys?: OnboardingTaskKey[];
+  /** Done or not, for the keys in `taskKeys`. */
+  tasks: Partial<Record<OnboardingTaskKey, boolean>>;
   completedCount: number;
   totalCount: number;
   allCompleted: boolean;
@@ -44,6 +54,14 @@ export interface ClaimOnboardingRewardResult {
   rewardGems: number;
   tokens: number;
   status: OnboardingStatus;
+}
+
+/** The original ten, for a server that doesn't send `taskKeys` yet. */
+const LEGACY_TASK_KEYS = ONBOARDING_TASK_KEYS.slice(0, 10);
+
+/** The tasks to show for this status. */
+export function taskKeysOf(status: OnboardingStatus): OnboardingTaskKey[] {
+  return status.taskKeys?.length ? status.taskKeys : LEGACY_TASK_KEYS;
 }
 
 // ─── API calls ────────────────────────────────────────────────────────────────

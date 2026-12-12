@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import Touchable from '@components/Touchable';
 import useScheduleTheme from '@hooks/useScheduleTheme';
+import usePlanAccess from '@hooks/usePlanAccess';
 import commonColors from '@theme/commonColors';
 import {
   ArrowRightIcon,
@@ -114,9 +115,14 @@ interface Props {
   onViewPlans: () => void;
   /** Opens Styles on Atuendos — auto-assign's way out when nothing is saved. */
   onGoToOutfits: () => void;
+  /**
+   * One-shot entry from Inicio (zena `viewStore.pendingIntent`): open the new
+   * plan form or Auto-asignar straight away. Read once, on mount.
+   */
+  initialIntent?: 'newTrip' | 'autoAssign' | null;
 }
 
-function Schedule({ onAskStylist, onViewPlans, onGoToOutfits }: Props) {
+function Schedule({ onAskStylist, onViewPlans, onGoToOutfits, initialIntent = null }: Props) {
   const { t, i18n } = useTranslation();
   const locale = localeFor(i18n.language);
   const theme = useScheduleTheme();
@@ -131,10 +137,11 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits }: Props) {
   const tripsStatus = useSelector((state: RootState) => state.schedule.tripsStatus);
   const latitude = useSelector((state: RootState) => state.location.latitude);
   const longitude = useSelector((state: RootState) => state.location.longitude);
-  // zena: the Agenda is a Cenit (VIP) feature. Only lock once the plan is known,
-  // so VIPs never see the lock flash while the profile loads.
+  // zena: the Agenda rides on the `autoAssign` permission of the tarifario.
+  // Only lock once the plan is known, so who has it never sees the lock flash.
   const subscriptionPlan = useSelector((state: RootState) => state.profile.data?.plan);
-  const isLocked = subscriptionPlan !== undefined && subscriptionPlan !== 'vip';
+  const { isAllowed } = usePlanAccess();
+  const isLocked = subscriptionPlan !== undefined && !isAllowed('autoAssign');
 
   const { width: windowWidth } = useWindowDimensions();
 
@@ -402,6 +409,20 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits }: Props) {
     setSelectedPlanId(plan.id);
     setIsPlanModalOpen(true);
   };
+
+  // Inicio's "Nuevo viaje" / "Auto-asignar": once, and only with the Agenda.
+  const intentHandled = useRef(false);
+  useEffect(() => {
+    if (intentHandled.current || !initialIntent || subscriptionPlan === undefined) return;
+    intentHandled.current = true;
+    if (isLocked) return;
+    if (initialIntent === 'newTrip') {
+      setSelectedPlanId(null);
+      setIsPlanModalOpen(true);
+    } else {
+      setIsAutoAssignOpen(true);
+    }
+  }, [initialIntent, isLocked, subscriptionPlan]);
 
   const handleNewPlan = () => {
     setSelectedPlanId(null);

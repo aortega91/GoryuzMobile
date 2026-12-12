@@ -24,6 +24,7 @@ import appleAuth, {
 } from '@invertase/react-native-apple-authentication';
 
 import Touchable from '@components/Touchable';
+import useTheme from '@hooks/useTheme';
 import GoryuzLogo from '@assets/GoryuzLogo';
 import {
   SparklesIcon,
@@ -37,6 +38,7 @@ import { setSession } from '@features/auth/sessionSlice';
 import { syncUserSession } from '@features/auth/api/sessionApi';
 import { AppDispatch } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
+import { AuthTheme } from '@features/auth/theme';
 
 GoogleSignin.configure({
   webClientId:
@@ -113,25 +115,6 @@ const PILLARS: { Icon: PillarIcon; titleKey: string; descKey: string }[] = [
   { Icon: CalendarDaysIcon, titleKey: 'auth.loginPillar4', descKey: 'auth.loginPillar4Desc' },
 ];
 
-/**
- * The login is shown before the user has picked a theme, so it has a fixed
- * look of its own: a dark editorial screen with the sand accent of the brand.
- */
-const C = {
-  background: '#141414',
-  accent: '#D0AC93',
-  title: '#FFFFFF',
-  body: 'rgba(255,255,255,0.7)',
-  card: 'rgba(255,255,255,0.06)',
-  cardBorder: 'rgba(255,255,255,0.12)',
-  pill: 'rgba(20,20,20,0.55)',
-  finePrint: 'rgba(255,255,255,0.62)',
-  link: '#E0C7B4',
-  error: '#FF8A80',
-  googleButton: '#FFFFFF',
-  googleButtonText: '#1F1F1F',
-};
-
 const HERO_IMAGE = require('../../../assets/login-hero.jpg');
 
 /** zena's legal pages, on the same origin as the API. */
@@ -144,6 +127,7 @@ function openLegal(path: 'terms' | 'privacy') {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 function Login() {
+  const a = (useTheme() as AuthTheme).auth;
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
@@ -227,7 +211,7 @@ function Login() {
   const heroHeight = Math.round(windowHeight * 0.52);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: a.loginBackground }]}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       {/* ── Hero photo, fading into the background ── */}
@@ -236,9 +220,9 @@ function Login() {
         <Svg style={styles.heroFade} width="100%" height="100%">
           <Defs>
             <LinearGradient id="heroFade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={C.background} stopOpacity="0" />
-              <Stop offset="0.62" stopColor={C.background} stopOpacity="0.88" />
-              <Stop offset="1" stopColor={C.background} stopOpacity="1" />
+              <Stop offset="0" stopColor={a.loginBackground} stopOpacity="0" />
+              <Stop offset="0.62" stopColor={a.loginBackground} stopOpacity="0.88" />
+              <Stop offset="1" stopColor={a.loginBackground} stopOpacity="1" />
             </LinearGradient>
           </Defs>
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroFade)" />
@@ -246,19 +230,25 @@ function Login() {
       </View>
 
       {/* ── Brand pill ── */}
-      <View style={[styles.brandPill, { top: insets.top + 16 }]}>
-        <GoryuzLogo size={24} color={C.accent} />
-        <Text style={styles.wordmark}>GORYUZ</Text>
+      <View
+        style={[styles.brandPill, { top: insets.top + 16, backgroundColor: a.loginPillBackground }]}
+      >
+        <GoryuzLogo size={24} color={a.loginAccent} />
+        <Text style={[styles.wordmark, { color: a.loginWordmark }]}>GORYUZ</Text>
       </View>
 
       <View style={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
         {/* ── Headline: always two lines ── */}
         <View>
-          <Text style={styles.headline} numberOfLines={1} adjustsFontSizeToFit>
+          <Text
+            style={[styles.headline, { color: a.loginHeadline }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {t('auth.loginHeadlineLine1')}
           </Text>
           <Text
-            style={[styles.headline, { color: C.accent }]}
+            style={[styles.headline, { color: a.loginAccent }]}
             numberOfLines={1}
             adjustsFontSizeToFit
           >
@@ -269,14 +259,24 @@ function Login() {
         {/* ── The four pillars ── */}
         <View style={styles.pillars}>
           {PILLARS.map(({ Icon, titleKey, descKey }) => (
-            <View key={titleKey} style={styles.pillar}>
+            <View
+              key={titleKey}
+              style={[
+                styles.pillar,
+                { backgroundColor: a.loginPillarBackground, borderColor: a.loginPillarBorder },
+              ]}
+            >
               <View style={styles.pillarTitleRow}>
-                <Icon size={18} color={C.accent} strokeWidth={2} />
-                <Text style={styles.pillarTitle} numberOfLines={1} adjustsFontSizeToFit>
+                <Icon size={18} color={a.loginAccent} strokeWidth={2} />
+                <Text
+                  style={[styles.pillarTitle, { color: a.loginPillarTitle }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {t(titleKey)}
                 </Text>
               </View>
-              <Text style={styles.pillarDesc} numberOfLines={2}>
+              <Text style={[styles.pillarDesc, { color: a.loginPillarText }]} numberOfLines={2}>
                 {t(descKey)}
               </Text>
             </View>
@@ -285,20 +285,26 @@ function Login() {
 
         {/* ── Sign-in ── */}
         <View>
-          {errorKey ? <Text style={styles.errorText}>{t(errorKey)}</Text> : null}
+          {errorKey ? <Text style={[styles.errorText, { color: a.errorText }]}>{t(errorKey)}</Text> : null}
 
           <Touchable
-            style={[styles.googleButton, isLoading && styles.disabled]}
+            style={[
+              styles.googleButton,
+              { backgroundColor: a.googleButtonBackground },
+              isLoading && styles.disabled,
+            ]}
             onPress={handleGoogleSignIn}
             disabled={isLoading}
             borderRadius={14}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color={C.googleButtonText} />
+              <ActivityIndicator size="small" color={a.googleButtonText} />
             ) : (
               <>
                 <GoogleLogo size={20} />
-                <Text style={styles.googleButtonLabel}>{t('auth.loginButton')}</Text>
+                <Text style={[styles.googleButtonLabel, { color: a.googleButtonText }]}>
+                  {t('auth.loginButton')}
+                </Text>
               </>
             )}
           </Touchable>
@@ -316,13 +322,13 @@ function Login() {
             </View>
           ) : null}
 
-          <Text style={styles.finePrint}>
+          <Text style={[styles.finePrint, { color: a.finePrint }]}>
             {t('auth.loginTermsPrefix')}{' '}
-            <Text style={styles.link} onPress={() => openLegal('terms')}>
+            <Text style={[styles.link, { color: a.link }]} onPress={() => openLegal('terms')}>
               {t('auth.loginTermsLink')}
             </Text>
             {' '}{t('auth.loginTermsAnd')}{' '}
-            <Text style={styles.link} onPress={() => openLegal('privacy')}>
+            <Text style={[styles.link, { color: a.link }]} onPress={() => openLegal('privacy')}>
               {t('auth.loginPrivacyLink')}
             </Text>
             .
@@ -338,7 +344,6 @@ function Login() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: C.background,
   },
   hero: {
     position: 'absolute',
@@ -368,10 +373,8 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 14,
     borderRadius: 999,
-    backgroundColor: C.pill,
   },
   wordmark: {
-    color: C.title,
     fontSize: 17,
     fontWeight: '700',
     letterSpacing: 3,
@@ -383,7 +386,6 @@ const styles = StyleSheet.create({
     gap: 22,
   },
   headline: {
-    color: C.title,
     fontSize: 30,
     fontWeight: '800',
     lineHeight: 36,
@@ -401,8 +403,6 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: C.cardBorder,
-    backgroundColor: C.card,
   },
   pillarTitleRow: {
     flexDirection: 'row',
@@ -411,17 +411,14 @@ const styles = StyleSheet.create({
   },
   pillarTitle: {
     flex: 1,
-    color: C.title,
     fontSize: 13.5,
     fontWeight: '700',
   },
   pillarDesc: {
-    color: C.body,
     fontSize: 12,
     lineHeight: 16,
   },
   errorText: {
-    color: C.error,
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 12,
@@ -435,10 +432,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     borderRadius: 14,
-    backgroundColor: C.googleButton,
   },
   googleButtonLabel: {
-    color: C.googleButtonText,
     fontSize: 16,
     fontWeight: '600',
   },
@@ -451,13 +446,11 @@ const styles = StyleSheet.create({
   },
   finePrint: {
     marginTop: 14,
-    color: C.finePrint,
     fontSize: 12,
     lineHeight: 18,
     textAlign: 'center',
   },
   link: {
-    color: C.link,
     fontWeight: '600',
     textDecorationLine: 'underline',
   },
