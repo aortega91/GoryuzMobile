@@ -29,12 +29,9 @@ export function newChatId(): string {
 
 /** zena GEM_COSTS defaults — what the middleware charges per call. */
 export const STYLIST_CHAT_GEM_COST = 1;
+/** Modo Visionario: its own action (`chatVisionary`), with its price and plan permission. */
+export const VISIONARY_CHAT_GEM_COST = 10;
 export const COMBINE_OUTFIT_GEM_COST = 10;
-
-/** zena `usesAdvancedModel`: the plan picks the model behind the stylist. */
-export function usesAdvancedModel(profile: Pick<UserProfile, 'plan'> | null): boolean {
-  return profile?.plan === 'standard' || profile?.plan === 'vip';
-}
 
 interface StylistContext {
   closet: ClothingItem[];
@@ -53,6 +50,12 @@ export async function sendStylistMessage(params: {
   selectedItems?: string[];
   history: StylistChatMessage[];
   context: StylistContext;
+  /**
+   * Modo Visionario, chosen per message. The middleware charges
+   * `useAdvancedModel: true` as `chatVisionary` (and refuses it with 403 for
+   * a plan without it), so it is only sent when the user turned it on.
+   */
+  visionary?: boolean;
 }): Promise<string> {
   const { closet, savedOutfits, profile, location } = params.context;
   const { text } = await apiPost<{ text: string }>('/gemini/chat', {
@@ -75,7 +78,7 @@ export async function sendStylistMessage(params: {
       : undefined,
     location: location ?? undefined,
     recommendationScope: 'closet-only',
-    useAdvancedModel: usesAdvancedModel(profile),
+    useAdvancedModel: params.visionary === true,
   });
   return text;
 }
