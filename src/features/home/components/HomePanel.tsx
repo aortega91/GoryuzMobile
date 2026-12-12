@@ -12,7 +12,8 @@ import StylistCard from './StylistCard';
 import QuickAccess, { QuickAccessItem } from './QuickAccess';
 import TodayCard from './TodayCard';
 import FirstStepsCard from './FirstStepsCard';
-import ShortcutsGrid, { ShortcutKey } from './ShortcutsGrid';
+import ShortcutsGrid, { ShortcutGate } from './ShortcutsGrid';
+import { HomeShortcutKey } from '../homeShortcuts';
 
 interface HomePanelProps {
   profile: UserProfile | null;
@@ -23,18 +24,27 @@ interface HomePanelProps {
   isClaimingReward: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
-  /** Opens the stylist chat with a first message (may be empty). */
-  onAskStylist: (draft: string) => void;
+  /** Opens the stylist chat, which sends this message (may be empty) in the chosen mode. */
+  onAskStylist: (draft: string, visionary?: boolean) => void;
   onAddItems: () => void;
-  /** Cápsula: outfit ideas with garments the user doesn't own yet. */
+  /** Cápsula: Styles with the outfit-ideas creator open (zena intent `capsule`). */
   onOpenCapsule: () => void;
+  /** Estilos con IA: Styles with the beauty creator open (intent `beauty`). */
+  onOpenBeauty: () => void;
+  onOpenCreateOutfit: () => void;
   onOpenSecondLife: () => void;
   onOpenAgenda: () => void;
+  /** Agenda with the new plan form open (intent `newTrip`). */
+  onNewTrip: () => void;
+  /** Agenda with Auto-asignar open (intent `autoAssign`). */
+  onAutoAssign: () => void;
   onOpenAvatar: () => void;
   onOpenColorimetry: () => void;
   onOpenStylePrompt: () => void;
   onOpenLooks: () => void;
   onOpenCloset: () => void;
+  onOpenFriends: () => void;
+  onOpenMessages: () => void;
   onOpenPlans: () => void;
   onTaskPress: (task: OnboardingTaskKey) => void;
 }
@@ -62,13 +72,19 @@ function HomePanel({
   onAskStylist,
   onAddItems,
   onOpenCapsule,
+  onOpenBeauty,
+  onOpenCreateOutfit,
   onOpenSecondLife,
   onOpenAgenda,
+  onNewTrip,
+  onAutoAssign,
   onOpenAvatar,
   onOpenColorimetry,
   onOpenStylePrompt,
   onOpenLooks,
   onOpenCloset,
+  onOpenFriends,
+  onOpenMessages,
   onOpenPlans,
   onTaskPress,
 }: HomePanelProps) {
@@ -77,10 +93,12 @@ function HomePanel({
   const { isAllowed, requiredPlan } = usePlanAccess();
   const [upgradePlan, setUpgradePlan] = useState<RequiredPlan | null>(null);
 
-  const name = getDisplayName(profile) || fallbackName || t('home.defaultName');
+  // zena: "Hola, {first name}" on Inicio.
+  const name = (getDisplayName(profile) || fallbackName || t('home.defaultName')).split(/\s+/)[0];
   const agendaAllowed = isAllowed('autoAssign');
   const capsuleAllowed = isAllowed('outfitIdea');
   const visionaryAllowed = isAllowed('chatVisionary');
+  const beautyAllowed = isAllowed('haircut');
 
   const lockedAgenda = () => setUpgradePlan(requiredPlan('autoAssign'));
 
@@ -123,18 +141,26 @@ function HomePanel({
     },
   ];
 
-  const openShortcut = (key: ShortcutKey) => {
+  const openShortcut = (key: HomeShortcutKey) => {
     switch (key) {
-      case 'addItems': onAddItems(); break;
       case 'avatar': onOpenAvatar(); break;
       case 'colorimetry': onOpenColorimetry(); break;
-      case 'newTrip': onOpenAgenda(); break;
+      case 'newTrip': onNewTrip(); break;
       case 'sellItem': onOpenSecondLife(); break;
       case 'myLooks': onOpenLooks(); break;
-      case 'stylePrompt': onOpenStylePrompt(); break;
       case 'closet': onOpenCloset(); break;
+      case 'createOutfit': onOpenCreateOutfit(); break;
+      case 'beauty': onOpenBeauty(); break;
+      case 'stylistChat': onAskStylist(''); break;
+      case 'friends': onOpenFriends(); break;
+      case 'messages': onOpenMessages(); break;
+      case 'stylePrompt': onOpenStylePrompt(); break;
     }
   };
+
+  const gateOpen = (gate: ShortcutGate) => (gate === 'agenda' ? agendaAllowed : beautyAllowed);
+  const lockedGate = (gate: ShortcutGate) =>
+    setUpgradePlan(requiredPlan(gate === 'agenda' ? 'autoAssign' : 'haircut'));
 
   // The checklist goes away for good once its gems are collected.
   const showFirstSteps = !!onboarding && !onboarding.rewardClaimed;
@@ -156,12 +182,17 @@ function HomePanel({
         <StylistCard
           onAsk={onAskStylist}
           visionaryLocked={!visionaryAllowed}
-          onVisionary={visionaryAllowed ? () => onAskStylist('') : () => setUpgradePlan(requiredPlan('chatVisionary'))}
+          onVisionaryLocked={() => setUpgradePlan(requiredPlan('chatVisionary'))}
         />
 
         <QuickAccess items={quickItems} />
 
-        <TodayCard agendaAllowed={agendaAllowed} onOpenAgenda={onOpenAgenda} onLocked={lockedAgenda} />
+        <TodayCard
+          agendaAllowed={agendaAllowed}
+          onOpenAgenda={onOpenAgenda}
+          onAutoAssign={onAutoAssign}
+          onLocked={lockedAgenda}
+        />
 
         {showFirstSteps && onboarding && (
           <FirstStepsCard
@@ -173,7 +204,7 @@ function HomePanel({
         )}
 
         {showShortcuts && (
-          <ShortcutsGrid onSelect={openShortcut} agendaAllowed={agendaAllowed} onLocked={lockedAgenda} />
+          <ShortcutsGrid onSelect={openShortcut} isGateOpen={gateOpen} onLocked={lockedGate} />
         )}
 
         <View style={styles.bottomSpace} />

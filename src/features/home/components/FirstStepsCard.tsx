@@ -6,7 +6,7 @@ import Touchable from '@components/Touchable';
 import BottomSheet, { BottomSheetHandle } from '@components/BottomSheet';
 import useHomeTheme from '@hooks/useHomeTheme';
 import { ArrowRightIcon } from '@assets/icons';
-import { ONBOARDING_TASK_KEYS, OnboardingStatus, OnboardingTaskKey } from '../api/onboardingApi';
+import { OnboardingStatus, OnboardingTaskKey, taskKeysOf } from '../api/onboardingApi';
 import OnboardingChecklist from './OnboardingChecklist';
 
 interface Props {
@@ -29,7 +29,7 @@ function FirstStepsCard({ status, onTaskPress, onClaimReward, isClaiming }: Prop
   const [showAll, setShowAll] = useState(false);
   const sheetRef = useRef<BottomSheetHandle>(null);
 
-  const pending = ONBOARDING_TASK_KEYS.filter(key => !status.tasks[key]).slice(0, NEXT_TASKS);
+  const pending = taskKeysOf(status).filter(key => !status.tasks[key]).slice(0, NEXT_TASKS);
   const progress = status.totalCount > 0 ? status.completedCount / status.totalCount : 0;
 
   const openTask = (task: OnboardingTaskKey) => {

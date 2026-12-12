@@ -9,6 +9,7 @@ import { AppDispatch, RootState } from '@utilities/store';
 import { setHomeChecklistCollapsed } from '@utilities/onboardingSlice';
 import {
   ArrowRightIcon,
+  BotIcon,
   CalendarPlusIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -24,7 +25,7 @@ import {
   UserPlusIcon,
 } from '@assets/icons';
 import {
-  ONBOARDING_TASK_KEYS,
+  taskKeysOf,
   OnboardingStatus,
   OnboardingTaskKey,
 } from '../api/onboardingApi';
@@ -43,6 +44,8 @@ const TASK_ICONS: Record<OnboardingTaskKey, IconComponent> = {
   secondLife: RecycleIcon,
   friend: UserPlusIcon,
   message: MessageIcon,
+  fiveItems: ShirtIcon,
+  chatStylist: BotIcon,
 };
 
 interface OnboardingChecklistProps {
@@ -146,7 +149,7 @@ function OnboardingChecklist({
 
       {!isCollapsed && (
         <View style={styles.taskList}>
-          {ONBOARDING_TASK_KEYS.map(key => {
+          {taskKeysOf(status).map(key => {
             const done = claimed || !!status.tasks[key];
             const Icon = TASK_ICONS[key];
             return (

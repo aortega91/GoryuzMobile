@@ -1,94 +1,117 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import Touchable from '@components/Touchable';
 import BottomSheet from '@components/BottomSheet';
 import useHomeTheme from '@hooks/useHomeTheme';
-import { RootState } from '@utilities/store';
+import { AppDispatch, RootState } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
+import toast from '@utilities/toast';
 import {
+  BotIcon,
   CheckIcon,
+  FramePersonIcon,
   LockIcon,
+  MessageIcon,
   PaletteIcon,
+  PenLineIcon,
   PlaneIcon,
-  PlusCircleIcon,
   PlusIcon,
+  ScissorsIcon,
   ShirtIcon,
-  SparklesIcon,
   StarIcon,
   TagIcon,
-  UserIcon,
+  UsersIcon,
+  Wand2Icon,
 } from '@assets/icons';
+import { updateProfile } from '@features/profile/api/profileUpdateApi';
+import { updateProfileLocally } from '../profileSlice';
+import {
+  HOME_SHORTCUT_KEYS,
+  HomeShortcutKey,
+  MAX_HOME_SHORTCUTS,
+  normalizeHomeShortcuts,
+} from '../homeShortcuts';
 
 type IconComponent = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
-export type ShortcutKey =
-  | 'addItems'
-  | 'avatar'
-  | 'colorimetry'
-  | 'newTrip'
-  | 'sellItem'
-  | 'myLooks'
-  | 'stylePrompt'
-  | 'closet';
+/** Same glyphs as zena `HomeShortcuts.tsx`. */
+const ICONS: Record<HomeShortcutKey, IconComponent> = {
+  avatar: FramePersonIcon,
+  colorimetry: PaletteIcon,
+  newTrip: PlaneIcon,
+  sellItem: TagIcon,
+  myLooks: StarIcon,
+  closet: ShirtIcon,
+  createOutfit: Wand2Icon,
+  beauty: ScissorsIcon,
+  stylistChat: BotIcon,
+  friends: UsersIcon,
+  messages: MessageIcon,
+  stylePrompt: PenLineIcon,
+};
 
-const CATALOG: { key: ShortcutKey; Icon: IconComponent }[] = [
-  { key: 'avatar', Icon: UserIcon },
-  { key: 'colorimetry', Icon: PaletteIcon },
-  { key: 'newTrip', Icon: PlaneIcon },
-  { key: 'sellItem', Icon: TagIcon },
-  { key: 'myLooks', Icon: StarIcon },
-  { key: 'addItems', Icon: PlusCircleIcon },
-  { key: 'stylePrompt', Icon: SparklesIcon },
-  { key: 'closet', Icon: ShirtIcon },
-];
+export type ShortcutGate = 'agenda' | 'beauty';
 
-const DEFAULT_SHORTCUTS: ShortcutKey[] = ['avatar', 'colorimetry', 'newTrip', 'sellItem', 'myLooks'];
-const isShortcutKey = (k: unknown): k is ShortcutKey => CATALOG.some(c => c.key === k);
+/** Which shortcuts depend on a plan permission (zena `gate`). */
+const GATES: Partial<Record<HomeShortcutKey, ShortcutGate>> = {
+  newTrip: 'agenda',
+  beauty: 'beauty',
+};
 
 interface Props {
-  onSelect: (key: ShortcutKey) => void;
-  /** `newTrip` lives in the Agenda: locked without it. */
-  agendaAllowed: boolean;
-  onLocked: () => void;
+  onSelect: (key: HomeShortcutKey) => void;
+  isGateOpen: (gate: ShortcutGate) => boolean;
+  onLocked: (gate: ShortcutGate) => void;
 }
 
 /**
  * The user's own shortcuts, in place of "first steps" once its reward is
- * claimed. Saved on the device for now (zena has no field for them yet).
+ * claimed. Saved in her account (`homeShortcuts`), so they follow her between
+ * the app and the web.
  */
-function ShortcutsGrid({ onSelect, agendaAllowed, onLocked }: Props) {
+function ShortcutsGrid({ onSelect, isGateOpen, onLocked }: Props) {
   const { t } = useTranslation();
   const h = useHomeTheme().home;
-  const userId = useSelector((state: RootState) => state.profile?.data?.id);
-  const storageKey = `home.shortcuts.${userId ?? 'anon'}`;
-
-  const [keys, setKeys] = useState<ShortcutKey[]>(DEFAULT_SHORTCUTS);
+  const dispatch = useDispatch<AppDispatch>();
+  const saved = useSelector((state: RootState) => state.profile?.data?.homeShortcuts);
+  const keys = normalizeHomeShortcuts(saved);
   const [editing, setEditing] = useState(false);
 
-  useEffect(() => {
-    AsyncStorage.getItem(storageKey)
-      .then(raw => {
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setKeys(parsed.filter(isShortcutKey));
-      })
-      .catch(err => logError(err, 'ShortcutsGrid.load'));
-  }, [storageKey]);
-
-  const toggle = (key: ShortcutKey) => {
-    setKeys(prev => {
-      const next = prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key];
-      AsyncStorage.setItem(storageKey, JSON.stringify(next)).catch(err => logError(err, 'ShortcutsGrid.save'));
-      return next;
+  const save = (next: HomeShortcutKey[]) => {
+    const previous = saved;
+    dispatch(updateProfileLocally({ homeShortcuts: next }));
+    updateProfile({ homeShortcuts: next }).catch(err => {
+      logError(err, 'ShortcutsGrid.save');
+      dispatch(updateProfileLocally({ homeShortcuts: previous ?? null }));
+      toast.error(t('home.shortcutsSaveError'));
     });
   };
 
-  const isLocked = (key: ShortcutKey) => key === 'newTrip' && !agendaAllowed;
-  const chosen = CATALOG.filter(c => keys.includes(c.key)).sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
+  const toggle = (key: HomeShortcutKey) => {
+    if (keys.includes(key)) {
+      save(keys.filter(k => k !== key));
+      return;
+    }
+    if (keys.length >= MAX_HOME_SHORTCUTS) {
+      toast.info(t('home.shortcutsLimit', { max: MAX_HOME_SHORTCUTS }));
+      return;
+    }
+    save([...keys, key]);
+  };
+
+  const gateOf = (key: HomeShortcutKey) => GATES[key];
+  const isLocked = (key: HomeShortcutKey) => {
+    const gate = gateOf(key);
+    return !!gate && !isGateOpen(gate);
+  };
+  const press = (key: HomeShortcutKey) => {
+    const gate = gateOf(key);
+    if (gate && !isGateOpen(gate)) onLocked(gate);
+    else onSelect(key);
+  };
 
   return (
     <View style={styles.root}>
@@ -100,42 +123,50 @@ function ShortcutsGrid({ onSelect, agendaAllowed, onLocked }: Props) {
       </View>
 
       <View style={styles.grid}>
-        {chosen.map(({ key, Icon }) => (
+        {keys.map(key => {
+          const Icon = ICONS[key];
+          return (
+            <Touchable
+              key={key}
+              onPress={() => press(key)}
+              borderRadius={14}
+              style={[styles.tile, { backgroundColor: h.shortcutBackground, borderColor: h.shortcutBorder }]}
+            >
+              <View style={styles.tileTop}>
+                <Icon size={20} color={h.planDot} />
+                {isLocked(key) && (
+                  <View style={[styles.lock, { backgroundColor: h.lockBadgeBackground }]}>
+                    <LockIcon size={10} color={h.lockBadgeIcon} strokeWidth={2.6} />
+                  </View>
+                )}
+              </View>
+              <Text style={[styles.tileText, { color: h.shortcutText }]} numberOfLines={2}>
+                {t(`home.shortcut_${key}`)}
+              </Text>
+            </Touchable>
+          );
+        })}
+        {keys.length < MAX_HOME_SHORTCUTS && (
           <Touchable
-            key={key}
-            onPress={() => (isLocked(key) ? onLocked() : onSelect(key))}
+            onPress={() => setEditing(true)}
             borderRadius={14}
-            style={[styles.tile, { backgroundColor: h.shortcutBackground, borderColor: h.shortcutBorder }]}
+            style={[styles.tile, styles.addTile, { borderColor: h.shortcutAddBorder }]}
           >
-            <View style={styles.tileTop}>
-              <Icon size={20} color={h.planDot} />
-              {isLocked(key) && (
-                <View style={[styles.lock, { backgroundColor: h.lockBadgeBackground }]}>
-                  <LockIcon size={10} color={h.lockBadgeIcon} strokeWidth={2.6} />
-                </View>
-              )}
-            </View>
-            <Text style={[styles.tileText, { color: h.shortcutText }]} numberOfLines={2}>
-              {t(`home.shortcut_${key}`)}
-            </Text>
+            <PlusIcon size={20} color={h.linkText} />
+            <Text style={[styles.addText, { color: h.linkText }]}>{t('home.addShortcut')}</Text>
           </Touchable>
-        ))}
-        <Touchable
-          onPress={() => setEditing(true)}
-          borderRadius={14}
-          style={[styles.tile, styles.addTile, { borderColor: h.shortcutAddBorder }]}
-        >
-          <PlusIcon size={20} color={h.linkText} />
-          <Text style={[styles.addText, { color: h.linkText }]}>{t('home.addShortcut')}</Text>
-        </Touchable>
+        )}
       </View>
 
       {editing && (
         <BottomSheet onClose={() => setEditing(false)} backgroundColor={h.panelBackground}>
           <ScrollView contentContainerStyle={styles.sheet}>
             <Text style={[styles.sheetTitle, { color: h.panelTitle }]}>{t('home.shortcutsEditTitle')}</Text>
-            <Text style={[styles.sheetHint, { color: h.panelMuted }]}>{t('home.shortcutsEditHint')}</Text>
-            {CATALOG.map(({ key, Icon }) => {
+            <Text style={[styles.sheetHint, { color: h.panelMuted }]}>
+              {t('home.shortcutsEditHint', { max: MAX_HOME_SHORTCUTS })}
+            </Text>
+            {HOME_SHORTCUT_KEYS.map(key => {
+              const Icon = ICONS[key];
               const on = keys.includes(key);
               return (
                 <Touchable

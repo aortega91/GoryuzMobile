@@ -7,11 +7,11 @@ import useHomeTheme from '@hooks/useHomeTheme';
 import { LockIcon, SendIcon, SparklesIcon } from '@assets/icons';
 
 interface Props {
-  /** Opens the stylist chat with this first message (may be empty). */
-  onAsk: (draft: string) => void;
-  /** Visionary mode: opens the chat, or the upgrade modal when locked. */
-  onVisionary: () => void;
+  /** Opens the stylist chat, which sends this first message (may be empty) in the chosen mode. */
+  onAsk: (draft: string, visionary: boolean) => void;
+  /** Modo Visionario is a toggle here; without the permission it opens the upgrade modal. */
   visionaryLocked: boolean;
+  onVisionaryLocked: () => void;
 }
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
@@ -23,15 +23,21 @@ const OCCASION_KEYS = ['home.stylistChipDinner', 'home.stylistChipTrip', 'home.s
  * occasion first. Sending (or tapping an occasion) opens the stylist chat with
  * that text as the first message.
  */
-function StylistCard({ onAsk, onVisionary, visionaryLocked }: Props) {
+function StylistCard({ onAsk, visionaryLocked, onVisionaryLocked }: Props) {
   const { t } = useTranslation();
   const h = useHomeTheme().home;
   const [draft, setDraft] = useState('');
+  const [visionary, setVisionary] = useState(false);
 
   const send = () => {
     const text = draft.trim();
     setDraft('');
-    onAsk(text);
+    onAsk(text, visionary);
+  };
+
+  const toggleVisionary = () => {
+    if (visionaryLocked) onVisionaryLocked();
+    else setVisionary(v => !v);
   };
 
   return (
@@ -42,14 +48,21 @@ function StylistCard({ onAsk, onVisionary, visionaryLocked }: Props) {
         </View>
         <Text style={[styles.title, { color: h.stylistCardTitle }]}>{t('home.stylistQuestion')}</Text>
         <Touchable
-          onPress={onVisionary}
+          onPress={toggleVisionary}
           borderRadius={14}
           hitSlop={HIT_SLOP}
-          style={[styles.visionary, { borderColor: h.stylistChipBorder }]}
+          style={[
+            styles.visionary,
+            { borderColor: h.stylistChipBorder },
+            visionary && { backgroundColor: h.stylistSendBackground, borderColor: h.stylistSendBackground },
+          ]}
           accessibilityLabel={t('home.visionaryMode')}
+          accessibilityState={{ selected: visionary }}
         >
           {visionaryLocked && <LockIcon size={11} color={h.stylistChipText} strokeWidth={2.6} />}
-          <Text style={[styles.visionaryText, { color: h.stylistChipText }]}>{t('home.visionary')}</Text>
+          <Text style={[styles.visionaryText, { color: visionary ? h.stylistSendIcon : h.stylistChipText }]}>
+            {t('home.visionary')}
+          </Text>
         </Touchable>
       </View>
 
@@ -80,7 +93,7 @@ function StylistCard({ onAsk, onVisionary, visionaryLocked }: Props) {
         {OCCASION_KEYS.map(key => (
           <Touchable
             key={key}
-            onPress={() => onAsk(t(key))}
+            onPress={() => onAsk(t(key), visionary)}
             borderRadius={15}
             style={[styles.chip, { borderColor: h.stylistChipBorder }]}
           >

@@ -18,6 +18,8 @@ interface Props {
   agendaAllowed: boolean;
   /** Opens the Agenda (only called when allowed). */
   onOpenAgenda: () => void;
+  /** Opens the Agenda with Auto-asignar open. */
+  onAutoAssign: () => void;
   /** Locked Agenda: the upgrade modal. */
   onLocked: () => void;
 }
@@ -38,7 +40,7 @@ function WeatherGlyph({ type, size }: { type: string | undefined; size: number }
  * The weather is for everyone; the plans are the Agenda, so a plan without it
  * sees the week with a lock and the invitation to the plan that includes it.
  */
-function TodayCard({ agendaAllowed, onOpenAgenda, onLocked }: Props) {
+function TodayCard({ agendaAllowed, onOpenAgenda, onAutoAssign, onLocked }: Props) {
   const { t, i18n } = useTranslation();
   const locale = localeFor(i18n.language);
   const h = useHomeTheme().home;
@@ -137,7 +139,7 @@ function TodayCard({ agendaAllowed, onOpenAgenda, onLocked }: Props) {
           <View style={styles.headerRow}>
             <Text style={[styles.title, styles.headerTitle, { color: h.panelTitle }]}>{t('home.thisWeek')}</Text>
             <Touchable
-              onPress={agendaAllowed ? onOpenAgenda : onLocked}
+              onPress={agendaAllowed ? onAutoAssign : onLocked}
               borderRadius={16}
               style={[
                 styles.pill,
