@@ -55,6 +55,32 @@ const commonColors = {
   googleText: '#1F1F1F', // Google's button label colour
   errorSoft: '#FF8A80',  // error red with enough contrast on editorialBlack
 
+  // Home quick-access tints (light) and their icon inks
+  tintSand: '#F3E6DA',
+  inkSand: '#916E57',
+  tintSage: '#E4EDE2',
+  inkSage: '#4F6B4A',
+  tintRose: '#F4E3E3',
+  inkRose: '#9A4D52',
+  tintSky: '#E2EAF3',
+  inkSky: '#3F5F80',
+  // …and their dark-theme counterparts
+  tintSandDark: '#3A3029',
+  inkSandDark: '#D9BCA4',
+  tintSageDark: '#2C3A2A',
+  inkSageDark: '#A9C7A2',
+  tintRoseDark: '#3D2A2C',
+  inkRoseDark: '#E3A9AD',
+  tintSkyDark: '#26323F',
+  inkSkyDark: '#9FBBD8',
+  // Weather glyphs (light / dark)
+  weatherSun: '#D99A2B',
+  weatherCloud: '#7C8794',
+  weatherRain: '#4A78A8',
+  weatherSunDark: '#F0B54A',
+  weatherCloudDark: '#A3AEBB',
+  weatherRainDark: '#7FA9D6',
+
   // Slate background
   slateBackground: '#F8FAFC',
 
