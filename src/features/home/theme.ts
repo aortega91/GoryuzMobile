@@ -115,6 +115,62 @@ export interface HomeTheme extends Theme {
     claimButton: string;
     claimButtonText: string;
 
+    // ── Inicio (redesign) ──
+    // Stylist card: "¿Para qué ocasión te vestimos hoy?"
+    stylistCardBackground: string;
+    stylistCardTitle: string;
+    stylistAccent: string;
+    stylistInputBackground: string;
+    stylistInputBorder: string;
+    stylistInputText: string;
+    stylistPlaceholder: string;
+    stylistChipBorder: string;
+    stylistChipText: string;
+    stylistSendBackground: string;
+    stylistSendIcon: string;
+    // Quick access: one tint + ink per pillar
+    quickLabel: string;
+    quickTintAdd: string;
+    quickInkAdd: string;
+    quickTintCapsule: string;
+    quickInkCapsule: string;
+    quickTintCircular: string;
+    quickInkCircular: string;
+    quickTintAgenda: string;
+    quickInkAgenda: string;
+    lockBadgeBackground: string;
+    lockBadgeIcon: string;
+    lockBadgeRing: string;
+    // Cards (today / week, shortcuts)
+    panelBackground: string;
+    panelBorder: string;
+    panelTitle: string;
+    panelMuted: string;
+    panelSoft: string;
+    selectedDayBackground: string;
+    selectedDayText: string;
+    planDot: string;
+    todayIconBackground: string;
+    weatherSun: string;
+    weatherCloud: string;
+    weatherRain: string;
+    primaryChipBackground: string;
+    primaryChipText: string;
+    primaryChipIcon: string;
+    // Compact "first steps"
+    stepsBackground: string;
+    stepsTrack: string;
+    stepsFill: string;
+    stepsBadgeBackground: string;
+    stepsBadgeText: string;
+    stepsRowBackground: string;
+    linkText: string;
+    // Shortcuts
+    shortcutBackground: string;
+    shortcutBorder: string;
+    shortcutText: string;
+    shortcutAddBorder: string;
+
     // Drawer "not visited yet" dot
     unvisitedDot: string;
     unvisitedDotRing: string;
@@ -234,6 +290,57 @@ function buildHomeLight(palette: BrandPalette): HomeTheme {
       claimButton: accentDefaultL,
       claimButtonText: commonColors.white,
 
+      // ── Inicio (redesign) ──
+      stylistCardBackground: palette.primary,
+      stylistCardTitle: commonColors.white,
+      stylistAccent: palette.accent[300],
+      stylistInputBackground: withAlpha(commonColors.white, 0.08),
+      stylistInputBorder: withAlpha(commonColors.white, 0.14),
+      stylistInputText: commonColors.white,
+      stylistPlaceholder: withAlpha(commonColors.white, 0.55),
+      stylistChipBorder: withAlpha(palette.accent[300], 0.45),
+      stylistChipText: palette.accent[200],
+      stylistSendBackground: palette.accent[300],
+      stylistSendIcon: palette.primary,
+      quickLabel: palette.primary,
+      quickTintAdd: commonColors.tintSand,
+      quickInkAdd: commonColors.inkSand,
+      quickTintCapsule: commonColors.tintSage,
+      quickInkCapsule: commonColors.inkSage,
+      quickTintCircular: commonColors.tintRose,
+      quickInkCircular: commonColors.inkRose,
+      quickTintAgenda: commonColors.tintSky,
+      quickInkAgenda: commonColors.inkSky,
+      lockBadgeBackground: palette.primary,
+      lockBadgeIcon: commonColors.white,
+      lockBadgeRing: commonColors.offWhite,
+      panelBackground: commonColors.white,
+      panelBorder: palette.accent[200],
+      panelTitle: palette.primary,
+      panelMuted: palette.accent[700],
+      panelSoft: palette.accent[50],
+      selectedDayBackground: palette.primary,
+      selectedDayText: commonColors.white,
+      planDot: palette.accent[600],
+      todayIconBackground: palette.accent[100],
+      weatherSun: commonColors.weatherSun,
+      weatherCloud: commonColors.weatherCloud,
+      weatherRain: commonColors.weatherRain,
+      primaryChipBackground: palette.primary,
+      primaryChipText: commonColors.white,
+      primaryChipIcon: palette.accent[300],
+      stepsBackground: palette.accent[100],
+      stepsTrack: palette.accent[200],
+      stepsFill: palette.accent[600],
+      stepsBadgeBackground: palette.primary,
+      stepsBadgeText: palette.accent[200],
+      stepsRowBackground: commonColors.white,
+      linkText: palette.accent[700],
+      shortcutBackground: commonColors.white,
+      shortcutBorder: palette.accent[200],
+      shortcutText: palette.primary,
+      shortcutAddBorder: palette.accent[300],
+
       unvisitedDot: accent600,
       unvisitedDotRing: commonColors.white,
     },
@@ -345,6 +452,57 @@ function buildHomeDark(palette: BrandPalette): HomeTheme {
       taskDoneText: commonColors.grayDark,
       claimButton: accentDefault,
       claimButtonText: commonColors.white,
+
+      // ── Inicio (redesign) ──
+      stylistCardBackground: commonColors.darkCard,
+      stylistCardTitle: commonColors.white,
+      stylistAccent: accent400,
+      stylistInputBackground: withAlpha(commonColors.white, 0.06),
+      stylistInputBorder: commonColors.darkBorder,
+      stylistInputText: commonColors.white,
+      stylistPlaceholder: withAlpha(commonColors.white, 0.5),
+      stylistChipBorder: withAlpha(accent400, 0.45),
+      stylistChipText: palette.accent[200],
+      stylistSendBackground: accent400,
+      stylistSendIcon: commonColors.darkSurface,
+      quickLabel: commonColors.white,
+      quickTintAdd: commonColors.tintSandDark,
+      quickInkAdd: commonColors.inkSandDark,
+      quickTintCapsule: commonColors.tintSageDark,
+      quickInkCapsule: commonColors.inkSageDark,
+      quickTintCircular: commonColors.tintRoseDark,
+      quickInkCircular: commonColors.inkRoseDark,
+      quickTintAgenda: commonColors.tintSkyDark,
+      quickInkAgenda: commonColors.inkSkyDark,
+      lockBadgeBackground: accent400,
+      lockBadgeIcon: commonColors.darkSurface,
+      lockBadgeRing: commonColors.darkSurface,
+      panelBackground: commonColors.darkCard,
+      panelBorder: commonColors.darkBorder,
+      panelTitle: commonColors.white,
+      panelMuted: withAlpha(commonColors.white, 0.65),
+      panelSoft: withAlpha(commonColors.white, 0.05),
+      selectedDayBackground: accent400,
+      selectedDayText: commonColors.darkSurface,
+      planDot: accent400,
+      todayIconBackground: withAlpha(accent400, 0.15),
+      weatherSun: commonColors.weatherSunDark,
+      weatherCloud: commonColors.weatherCloudDark,
+      weatherRain: commonColors.weatherRainDark,
+      primaryChipBackground: accent400,
+      primaryChipText: commonColors.darkSurface,
+      primaryChipIcon: commonColors.darkSurface,
+      stepsBackground: commonColors.darkCard,
+      stepsTrack: commonColors.darkBorder,
+      stepsFill: accent400,
+      stepsBadgeBackground: accent400,
+      stepsBadgeText: commonColors.darkSurface,
+      stepsRowBackground: withAlpha(commonColors.white, 0.05),
+      linkText: accent400,
+      shortcutBackground: commonColors.darkCard,
+      shortcutBorder: commonColors.darkBorder,
+      shortcutText: commonColors.white,
+      shortcutAddBorder: withAlpha(accent400, 0.5),
 
       unvisitedDot: accentDefault,
       unvisitedDotRing: commonColors.darkCard,
