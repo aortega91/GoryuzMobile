@@ -310,7 +310,6 @@ function Home() {
   // ─── Inicio: closet state + "first steps" onboarding ─────────────────────────
   const closetItemsCount = useSelector((state: RootState) => state.collection.items.length);
   const closetStatus = useSelector((state: RootState) => state.collection.status);
-  const hasItems = closetStatus === 'succeeded' ? closetItemsCount > 0 : null;
   const visitedModules = useSelector(
     (state: RootState) => state.onboarding.visitedModules ?? [],
   );
@@ -788,16 +787,22 @@ function Home() {
             <HomePanel
               profile={profile}
               fallbackName={user?.displayName}
-              hasItems={hasItems}
               onboarding={onboarding}
               onClaimReward={handleClaimReward}
               isClaimingReward={isClaimingReward}
               isRefreshing={isRefreshing}
               onRefresh={handleRefreshHome}
-              onOpenStyles={() => openStyles('looks')}
-              onOpenAvatar={() => openStyles('body')}
+              onAskStylist={askStylist}
               onAddItems={handleAddItems}
-              onOpenCommunity={() => { setCommunityView('connections'); setActiveModule('community'); }}
+              onOpenCapsule={() => openStyles('looks')}
+              onOpenSecondLife={() => setActiveModule('second_life')}
+              onOpenAgenda={() => setActiveModule('schedule')}
+              onOpenAvatar={() => openStyles('body')}
+              onOpenColorimetry={() => openStyles('colorimetry')}
+              onOpenStylePrompt={() => openStyles('prompt')}
+              onOpenLooks={() => openStyles('looks')}
+              onOpenCloset={() => setActiveModule('closet')}
+              onOpenPlans={openPlans}
               onTaskPress={handleOnboardingTask}
             />
           )}
