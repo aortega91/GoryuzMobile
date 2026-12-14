@@ -42,7 +42,8 @@ import Collection from '@features/collection/screens/Collection';
 import Styles, { type StylesTab } from '@features/styles/screens/Styles';
 import Schedule from '@features/schedule/screens/Schedule';
 import StylistChat from '@features/styles/components/stylistChat/StylistChat';
-import { openStylistChat, setStylistChatMode } from '@features/styles/stylesSlice';
+import { closeStylistChat, openStylistChat, setStylistChatMode } from '@features/styles/stylesSlice';
+import OutOfGemsHost from '@components/OutOfGemsHost';
 import Profile, { ProfileTab } from '@features/profile/screens/Profile';
 import Discover from '@features/discover/screens/Discover';
 import SecondLife from '@features/secondLife/screens/SecondLife';
@@ -977,6 +978,14 @@ function Home() {
 
       {/* Stylist chat — opened from Styles or Agenda, outlives module switches */}
       {stylistChatOpen && <StylistChat onGetGems={openPlans} />}
+
+      {/* "Te faltan gemas": any 402 from a paid action (bridge in @utilities/outOfGems) */}
+      <OutOfGemsHost
+        onGetGems={() => {
+          dispatch(closeStylistChat());
+          openPlans();
+        }}
+      />
 
       {/* Publish sheet — mounted over the LookBook panel */}
       {showPublishSheet && (
