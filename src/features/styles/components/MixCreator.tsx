@@ -21,6 +21,7 @@ import { UserProfile } from '@features/home/api/profileApi';
 import { loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import { asDataUrl, completeMix, mixLook, toBase64Image } from '../api/stylesGenerateApi';
 import { addOutfit } from '../stylesSlice';
 import { Outfit, OutfitKind } from '../types';
@@ -108,7 +109,7 @@ function MixCreator({ outfits, profile, onClose, onSaved, onGoToAvatar }: Props)
       });
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'MixCreator.advise');
-      setError(t('styles.mixAdviseError'));
+      if (!isHandledByBridge(err)) setError(t('styles.mixAdviseError'));
     } finally {
       setIsAdvising(false);
     }
@@ -135,7 +136,7 @@ function MixCreator({ outfits, profile, onClose, onSaved, onGoToAvatar }: Props)
       dispatch(loadProfile());
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'MixCreator.mix');
-      setError(t('styles.mixError'));
+      if (!isHandledByBridge(err)) setError(t('styles.mixError'));
     } finally {
       setIsMixing(false);
     }

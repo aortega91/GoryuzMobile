@@ -40,6 +40,7 @@ import { UserProfile } from '@features/home/api/profileApi';
 import { loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import {
   Base64Image,
   asDataUrl,
@@ -248,7 +249,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
       dispatch(loadProfile());
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), `BeautyDesignCreator.${kind}.generate`);
-      setError(t('styles.generatorError'));
+      if (!isHandledByBridge(err)) setError(t('styles.generatorError'));
     } finally {
       setIsGenerating(false);
     }

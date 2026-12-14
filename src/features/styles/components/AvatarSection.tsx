@@ -26,6 +26,7 @@ import { UpdateProfilePayload } from '@features/profile/api/profileUpdateApi';
 import { loadProfile, updateProfileLocally } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import {
   asDataUrl,
   generateAvatarImage,
@@ -94,7 +95,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
       await onSaveProfile(target === 'body' ? { bodyImage: dataUri } : { faceImage: dataUri });
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), `styles/avatar.${target}Photo`);
-      showError(t('styles.avatarPhotoInvalidTitle'), t('styles.bodyPhotoError'));
+      if (!isHandledByBridge(err)) showError(t('styles.avatarPhotoInvalidTitle'), t('styles.bodyPhotoError'));
     } finally {
       setValidating(null);
     }
@@ -132,7 +133,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
       dispatch(loadProfile());
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'styles/avatar.generateBody');
-      showError(t('styles.avatarGenerationErrorTitle'), t('styles.essenceAvatarError'));
+      if (!isHandledByBridge(err)) showError(t('styles.avatarGenerationErrorTitle'), t('styles.essenceAvatarError'));
     } finally {
       setIsGeneratingBody(false);
     }
@@ -151,7 +152,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
       await onSaveProfile({ faceAvatarImage: asDataUrl(image, 'image/jpeg') });
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'styles/avatar.generateFace');
-      showError(t('styles.avatarGenerationErrorTitle'), t('styles.essenceAvatarError'));
+      if (!isHandledByBridge(err)) showError(t('styles.avatarGenerationErrorTitle'), t('styles.essenceAvatarError'));
     } finally {
       setIsGeneratingFace(false);
     }
