@@ -63,7 +63,6 @@ import ChatText from './ChatText';
 import ClosetPickerSheet from './ClosetPickerSheet';
 import StylistChatHistory from './StylistChatHistory';
 import StylistChatInfoSheet from './StylistChatInfoSheet';
-import OutOfGemsModal from './OutOfGemsModal';
 
 /** A message that failed (or whose reply failed) stays on screen but is not sent back as history. */
 /** `outOfGems`: the server answered 402 — the bubble carries a "Conseguir gemas" button. */
@@ -125,7 +124,6 @@ function StylistChat({ onGetGems }: Props) {
   // A message from Inicio (the occasion) is sent once, as zena's `pendingPrompt`.
   const [input, setInput] = useState(autoSend ? '' : draft);
   const pendingSent = useRef(false);
-  const [outOfGemsOpen, setOutOfGemsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [gemsSpent, setGemsSpent] = useState(0);
   const [tab, setTab] = useState<'chat' | 'history'>('chat');
@@ -186,7 +184,6 @@ function StylistChat({ onGetGems }: Props) {
   };
 
   const getGems = () => {
-    setOutOfGemsOpen(false);
     dispatch(closeStylistChat());
     onGetGems?.();
   };
@@ -229,8 +226,9 @@ function StylistChat({ onGetGems }: Props) {
     } catch (err) {
       updateMessage(userMessage.id, { excluded: true });
       if (err instanceof ApiError && err.status === 402) {
-        // Out of gems: the reason in the conversation, with its way out, and
-        // the sheet to get more — never the generic "tuve un problema".
+        // Out of gems: the reason in the conversation, with its way out. The
+        // "Te faltan gemas" modal is already open (the 402 bridge in
+        // @utilities/outOfGems) — never the generic "tuve un problema".
         appendMessage({
           id: newChatId(),
           role: 'model',
@@ -238,7 +236,6 @@ function StylistChat({ onGetGems }: Props) {
           excluded: true,
           outOfGems: true,
         });
-        setOutOfGemsOpen(true);
         return;
       }
       const plan = requiredPlanFromError(err);
@@ -654,13 +651,6 @@ function StylistChat({ onGetGems }: Props) {
         <ClosetPickerSheet closet={closet} onClose={() => setPickerOpen(false)} onConfirm={handleItemsPicked} />
       )}
       {infoOpen && <StylistChatInfoSheet aiName={aiName} onClose={() => setInfoOpen(false)} />}
-      <OutOfGemsModal
-        visible={outOfGemsOpen}
-        cost={messageCost}
-        balance={profile?.tokens ?? null}
-        onGetGems={getGems}
-        onClose={() => setOutOfGemsOpen(false)}
-      />
       <UpgradeModal
         visible={upgradePlan !== null}
         requiredPlan={upgradePlan ?? 'vip'}
