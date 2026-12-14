@@ -148,7 +148,7 @@ function AutoAssignSheet({
     } catch (err) {
       const { kind, message } = classifyAutoAssignError(err);
       if (kind === 'insufficient') {
-        setError(t('schedule.autoAssignInsufficient'));
+        // The "Te faltan gemas" modal already opened.
       } else if (kind === 'noOutfits') {
         setError(t('schedule.autoAssignNoOutfits'));
       } else {

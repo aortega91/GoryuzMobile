@@ -21,6 +21,7 @@ import { purchasesEnabled } from '@utilities/purchases';
 import {
   CameraIcon, ClockIcon, CloseIcon, GemIcon, ImageIcon, PlusIcon, SparklesIcon,
 } from '@assets/icons';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import { identifyItems } from '../api/aiApi';
 import {
   createIngestJob,
@@ -222,8 +223,8 @@ function AddItemSheet({
       onQueued();
     } catch (err: unknown) {
       const code = ingestErrorOf(err);
-      if (code === 'Insufficient tokens') {
-        setError(t('collection.ingestInsufficient', { count: missingGems }));
+      if (isHandledByBridge(err)) {
+        // The "Te faltan gemas" modal already opened, with cost and balance.
       } else if (code === 'Ingest in progress') {
         setError(t('collection.ingestAlreadyRunning'));
       } else if (code === 'Ingest unavailable') {
@@ -233,7 +234,7 @@ function AddItemSheet({
       }
       setStage('confirm');
     }
-  }, [analyzed, missingGems, onQueued, t]);
+  }, [analyzed, onQueued, t]);
 
   const handleReview = () => {
     if (!jobId) return;

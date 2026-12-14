@@ -32,11 +32,11 @@ import {
   Share2Icon,
   SparklesIcon,
 } from '@assets/icons';
-import { ApiError } from '@api/client';
 import { loadProfile } from '@features/home/profileSlice';
 import { Occasion } from '@features/schedule/types';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import { Base64Image, asDataUrl, generateOutfitIdeas } from '../api/stylesGenerateApi';
 import { capsuleIdeaNames } from '../api/stylesApi';
 import { saveIdeasToCapsule } from '../stylesSlice';
@@ -142,10 +142,8 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
         setError(t('styles.ideasPartial', { got: result.images.length, requested: result.requested }));
       }
     } catch (err) {
-      const code = err instanceof ApiError ? (err.body as { error?: string } | undefined)?.error : undefined;
-      if (code === 'Insufficient tokens') {
-        setError(t('styles.ideasInsufficient'));
-      } else {
+      // Out of gems: the "Te faltan gemas" modal already opened.
+      if (!isHandledByBridge(err)) {
         logError(err instanceof Error ? err : new Error(String(err)), 'OutfitIdeasCreator.generate');
         setError(t('styles.ideasError'));
       }

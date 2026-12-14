@@ -29,6 +29,7 @@ import { loadProfile } from '@features/home/profileSlice';
 import { Occasion } from '@features/schedule/types';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import { asDataUrl, combineOutfit, completeOutfit } from '../api/stylesGenerateApi';
 import GarmentPickerSheet from './outfitCreator/GarmentPickerSheet';
 import CompleteLookSheet, { CompletableSlot } from './outfitCreator/CompleteLookSheet';
@@ -93,7 +94,8 @@ function ManualOutfitCreator({
   const [error, setError] = useState<string | null>(null);
 
   const selectedItems = useMemo(() => Object.values(selection).flat() as ClothingItem[], [selection]);
-  const avatarImage = profile?.bodyImage || profile?.avatarImage || '';
+  // The generated avatar first; the uploaded photo only until there is one (zena).
+  const avatarImage = profile?.avatarImage || profile?.bodyImage || '';
   // `useAvatarGeneration` arrives null until touched: only an explicit true counts.
   const { isAllowed } = usePlanAccess();
   const avatarEnabled = isAllowed('combineOutfit') && profile?.useAvatarGeneration === true;
@@ -143,7 +145,7 @@ function ManualOutfitCreator({
       dispatch(loadProfile());
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'ManualOutfitCreator.render');
-      setError(t('styles.tryOnError'));
+      if (!isHandledByBridge(err)) setError(t('styles.tryOnError'));
     } finally {
       setIsRendering(false);
     }
@@ -183,7 +185,7 @@ function ManualOutfitCreator({
       setAdvice(result.reason || null);
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'ManualOutfitCreator.advise');
-      setError(t('styles.creatorAdviseError'));
+      if (!isHandledByBridge(err)) setError(t('styles.creatorAdviseError'));
     } finally {
       setIsAdvising(false);
     }

@@ -30,7 +30,6 @@ import {
 import Touchable from '@components/Touchable';
 import { requiredPlanFromError, RequiredPlan } from '@components/UpgradeModal';
 import useStylesTheme from '@hooks/useStylesTheme';
-import { ApiError } from '@api/client';
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -43,6 +42,7 @@ import { UserProfile } from '@features/home/api/profileApi';
 import { loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import { toBase64Image } from '../../api/stylesGenerateApi';
 import {
   analyzeColorDrape,
@@ -179,7 +179,8 @@ function LiveColorScanner({
     }
     logError(toError(err), `liveScanner.${mode}`);
     setIsLive(false);
-    setResult(err instanceof ApiError && err.status === 402 ? t('styles.drape.noGems') : t('styles.drape.error'));
+    // Out of gems: the modal already said it, no result text under it.
+    setResult(isHandledByBridge(err) ? '' : t('styles.drape.error'));
   }, [mode, onClose, onUpgrade, t]);
 
   const analyze = useCallback(async (colorName?: string) => {

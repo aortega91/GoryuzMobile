@@ -51,6 +51,7 @@ import toast from '@utilities/toast';
 import { AppDispatch, RootState } from '@utilities/store';
 import { addCalendarEvent } from '@features/schedule/api/calendarApi';
 import { loadCollection } from '@features/collection/collectionSlice';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import {
   asDataUrl,
   combineOutfit,
@@ -338,7 +339,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
         return techSheet;
       } catch (err) {
         logError(err instanceof Error ? err : new Error(String(err)), 'styles/techSheet');
-        toast.error(t('styles.techSheetError'));
+        if (!isHandledByBridge(err)) toast.error(t('styles.techSheetError'));
         return null;
       }
     },
@@ -354,7 +355,8 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
    */
   const handleTryOn = useCallback(
     async (outfit: Outfit) => {
-      const avatarImage = profile?.bodyImage || profile?.avatarImage;
+      // The generated avatar first; the uploaded photo only until there is one (zena).
+      const avatarImage = profile?.avatarImage || profile?.bodyImage;
       if (!avatarImage) return;
       setDressingOutfitId(outfit.id);
       try {
@@ -378,7 +380,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
         await dispatch(editOutfit({ id: outfit.id, imageData: asDataUrl(b64) })).unwrap();
       } catch (err) {
         logError(err instanceof Error ? err : new Error(String(err)), 'styles/tryOnAvatar');
-        toast.error(t('styles.tryOnError'));
+        if (!isHandledByBridge(err)) toast.error(t('styles.tryOnError'));
       } finally {
         setDressingOutfitId(null);
       }
