@@ -21,10 +21,10 @@ import toast from '@utilities/toast';
 import {
   AlertCircleIcon, CheckIcon, GemIcon, SparklesIcon,
 } from '@assets/icons';
+import { isHandledByBridge } from '@utilities/outOfGems';
 import {
   approveIngestItems,
   fetchIngestJob,
-  ingestErrorOf,
   IngestJob,
   isJobStalled,
   regenerateIngestItem,
@@ -169,11 +169,9 @@ function IngestReviewSheet({
       sheetRef.current?.close(onApproved);
     } catch (err: unknown) {
       setIsApproving(false);
-      // The local balance can be stale; the server has the last word.
-      if (ingestErrorOf(err) === 'Insufficient tokens') {
-        goBuyGems();
-        return;
-      }
+      // The local balance can be stale; the server has the last word, and its
+      // 402 already opened "Te faltan gemas".
+      if (isHandledByBridge(err)) return;
       setError(t('collection.ingestApproveError'));
     }
   };
