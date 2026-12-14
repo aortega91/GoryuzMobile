@@ -17,6 +17,7 @@ import auth from '@react-native-firebase/auth';
 import { logApiError } from '@utilities/crashlytics';
 import toast from '@utilities/toast';
 import i18n from '@language/index';
+import { notifyOutOfGemsFromResponse } from '@utilities/outOfGems';
 
 // ─── Base URL ────────────────────────────────────────────────────────────────
 
@@ -219,6 +220,9 @@ export async function apiRequest<T>(
       parsedBody,
     );
     logApiError(endpoint, apiError);
+    // Out of gems: one global modal with the action, price and balance (zena's
+    // fetch bridge). Screens silence their own error with isHandledByBridge.
+    if (response.status === 402) notifyOutOfGemsFromResponse(parsedBody);
     throw apiError;
   }
 
