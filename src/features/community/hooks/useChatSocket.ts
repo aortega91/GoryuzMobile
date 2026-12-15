@@ -1,7 +1,13 @@
 /**
  * useChatSocket — realtime 1-to-1 chat over the zena chat WebSocket.
  *
- * The backend exposes a Cloudflare Durable Object at `/api/chat/ws`. On connect the
+ * The backend exposes a Cloudflare Durable Object (chat worker). Since 14 Dec 2026 it
+ * requires a signed pass: before every connect (and reconnect) the app asks
+ * GET /api/chat/ws-token?conversationId= with its session and opens the `url` it
+ * returns as is — it already has the right host per environment and the pass. A
+ * pass lives 5 minutes and is only checked on connect, so an open socket never
+ * expires; a reconnect always asks for a new one. The server sets the sender from
+ * the pass. On connect the
  * DO replays the full message history (snake_case frames) and then broadcasts live
  * messages (camelCase frames) to every connected client. Sending a message is done
  * over the socket — there is no REST endpoint for it.
@@ -14,33 +20,24 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import Config from 'react-native-config';
 
 import { logError } from '@utilities/crashlytics';
 import { toIsoTimestamp } from '@utilities/date';
-import { ORIGIN } from '@api/client';
+import { apiGet, ApiError } from '@api/client';
+import { reportError } from '@utilities/errorReport';
 import { ChatMessage } from '../types';
 
-// The chat WebSocket is NOT served from the app domain — it lives on a separate
-// Cloudflare worker, exactly as the zena web client connects to it. We mirror its host
-// mapping, derived from the SAME resolved origin the REST client uses (client.ts `ORIGIN`)
-// so chat and REST can never point at different environments. (Reading `Config.API_URL`
-// directly is unsafe: if the native env isn't wired it is `undefined`, which previously
-// fell through to the PRODUCTION worker while REST silently defaulted to preview.)
-// An explicit CHAT_WS_URL override wins if it is ever added to .env.
-function deriveChatWsBase(): string {
-  const override = Config.CHAT_WS_URL?.trim();
-  if (override) return override;
-  if (ORIGIN.includes('localhost') || ORIGIN.includes('127.0.0.1')) {
-    return 'ws://localhost:8787';
-  }
-  if (ORIGIN.includes('preview')) {
-    return 'wss://zena-chat-worker-preview.hernan-mancini.workers.dev';
-  }
-  return 'wss://zena-chat-worker-production.hernan-mancini.workers.dev';
+/** zena GET /api/chat/ws-token: the pass and the socket URL to open as is. */
+interface ChatPass {
+  token: string;
+  expiresAt: number;
+  url: string;
 }
 
-const WS_BASE = deriveChatWsBase();
+/** Reconnect delay; a pass request that keeps failing backs off a little more. */
+const RETRY_MS = 3000;
+/** Report to the backoffice once a conversation fails this many opens in a row. */
+const REPORT_AFTER = 3;
 
 export type ChatSocketStatus = 'connecting' | 'open' | 'closed';
 
@@ -139,7 +136,7 @@ export default function useChatSocket(
   );
 
   useEffect(() => {
-    if (!conversationId || !currentUserId || !WS_BASE) {
+    if (!conversationId || !currentUserId) {
       setStatus('closed');
       return undefined;
     }
@@ -149,6 +146,32 @@ export default function useChatSocket(
     let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
     // True while the screen is mounted AND foregrounded — gates auto-reconnect.
     let shouldConnect = true;
+    // A pass request is in flight (connect is async now).
+    let connecting = false;
+    // Opens that failed in a row, and whether this conversation was reported.
+    let failedOpens = 0;
+    let reported = false;
+    let lastHost = '';
+
+    const noteFailedOpen = (detail: Record<string, unknown>) => {
+      failedOpens += 1;
+      if (failedOpens >= REPORT_AFTER && !reported) {
+        reported = true;
+        reportError({
+          kind: 'websocket',
+          message: 'El chat no consigue conectar',
+          route: 'chat',
+          feature: 'friendChat',
+          context: { host: lastHost, attempts: failedOpens, ...detail },
+        });
+      }
+    };
+
+    const scheduleReconnect = () => {
+      if (!shouldConnect) return;
+      clearReconnect();
+      reconnectTimer = setTimeout(connect, RETRY_MS);
+    };
 
     const clearReconnect = () => {
       if (reconnectTimer) {
@@ -189,9 +212,10 @@ export default function useChatSocket(
       }, HEARTBEAT_MS);
     };
 
-    const connect = () => {
+    const connect = async () => {
       if (
         !shouldConnect ||
+        connecting ||
         (socket &&
           (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING))
       ) {
@@ -199,20 +223,44 @@ export default function useChatSocket(
       }
       clearReconnect();
       setStatus('connecting');
-      const url =
-        `${WS_BASE}/api/chat/ws?conversationId=${encodeURIComponent(conversationId)}` +
-        `&userId=${encodeURIComponent(currentUserId)}`;
-      const next = new WebSocket(url);
+      // A new pass for every open: one older than 5 minutes gets a 401.
+      connecting = true;
+      let pass: ChatPass;
+      try {
+        pass = await apiGet<ChatPass>(
+          `/chat/ws-token?conversationId=${encodeURIComponent(conversationId)}`,
+        );
+      } catch (err) {
+        connecting = false;
+        if (!shouldConnect) return;
+        setStatus('closed');
+        const status = err instanceof ApiError ? err.status : undefined;
+        noteFailedOpen({ step: 'ws-token', status });
+        // 404: not this user's conversation — retrying won't change it.
+        if (status !== 404) scheduleReconnect();
+        return;
+      }
+      connecting = false;
+      if (!shouldConnect) return;
+      try {
+        [lastHost] = pass.url.replace(/^wss?:\/\//, '').split(/[/?]/);
+      } catch {
+        lastHost = '';
+      }
+      const next = new WebSocket(pass.url);
+      let opened = false;
       socket = next;
       socketRef.current = next;
       next.onopen = () => {
         // Ignore a stale socket that a newer reconnect already superseded.
         if (socketRef.current !== next) return;
+        opened = true;
+        failedOpens = 0;
         setStatus('open');
         startHeartbeat();
       };
       next.onmessage = e => handleFrame(e.data as string);
-      next.onclose = () => {
+      next.onclose = (e: { code?: number; reason?: string }) => {
         // A delayed close from an old socket must NOT clobber the current one's status
         // or kill its heartbeat — otherwise the banner sticks on "Reconectando…" while
         // the live socket is actually open. Only the current socket drives reconnection.
@@ -220,11 +268,10 @@ export default function useChatSocket(
         clearHeartbeat();
         socketRef.current = null;
         setStatus('closed');
-        // Retry while the screen is active (cold worker / transient drop), like the web client.
-        if (shouldConnect) {
-          clearReconnect();
-          reconnectTimer = setTimeout(connect, 3000);
-        }
+        if (!opened && shouldConnect) noteFailedOpen({ code: e?.code, reason: e?.reason });
+        // Retry while the screen is active (cold worker / transient drop), like the
+        // web client — with a fresh pass.
+        scheduleReconnect();
       };
       // onclose follows an error and handles status + retry; nothing extra needed here.
       next.onerror = () => {};
@@ -269,16 +316,30 @@ export default function useChatSocket(
       const trimmed = content.trim();
       const socket = socketRef.current;
       if (!trimmed || !conversationId || !socket || socket.readyState !== WebSocket.OPEN) {
+        if (trimmed && conversationId) {
+          reportError({
+            kind: 'websocket',
+            message: 'No se pudo enviar el mensaje del chat',
+            route: 'chat',
+            feature: 'friendChat',
+            context: { readyState: socket?.readyState ?? null },
+          });
+        }
         return false;
       }
-      socket.send(
-        JSON.stringify({
-          type: 'message',
-          conversationId,
-          senderId: currentUserId,
-          content: trimmed,
-        }),
-      );
+      // The server takes the sender and the conversation from the pass.
+      try {
+        socket.send(JSON.stringify({ type: 'message', content: trimmed }));
+      } catch (err) {
+        reportError({
+          kind: 'websocket',
+          message: err instanceof Error ? err.message : 'Chat send failed',
+          route: 'chat',
+          feature: 'friendChat',
+          context: { readyState: socket.readyState },
+        });
+        return false;
+      }
       optimisticSeq.current += 1;
       const optimistic: ChatMessage = {
         id: `temp-${Date.now()}-${optimisticSeq.current}`,
