@@ -185,6 +185,8 @@ function ChatThread({ conversation, currentUserId, onRead }: Props) {
           value={input}
           onChangeText={setInput}
           multiline
+          // The chat worker rejects longer messages ("Message too long").
+          maxLength={4000}
         />
         <Touchable
           style={[styles.sendBtn, { backgroundColor: c.sendButton }, !canSend && styles.sendBtnDisabled]}
