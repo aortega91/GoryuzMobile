@@ -27,6 +27,7 @@ import { loadProfile, updateProfileLocally } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { reportHandled, serverMessageOf } from '@utilities/errorReport';
 import {
   asDataUrl,
   generateAvatarImage,
@@ -58,6 +59,9 @@ const AVATAR_GEM_COST = 10;
  * and only comes from a photo. The uploaded photos are raw material and are
  * never shown — only the generated result is.
  */
+/** zena: send the photo as a reduced JPEG (1024–1536 px on the long side). */
+const PHOTO_OPTIONS: { maxWidth: number; maxHeight: number; quality: 0.8 } = { maxWidth: 1536, maxHeight: 1536, quality: 0.8 };
+
 function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProfile, onUpgrade }: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
@@ -81,6 +85,19 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
 
   const showError = (title: string, message: string) => setNotice({ title, message });
 
+  /**
+   * zena: a 5xx here refunds the 10 gems by itself, so say so. When the model
+   * blocked or couldn't read the photo, "try again" won't help — ask for
+   * another photo instead.
+   */
+  const avatarErrorText = (err: unknown): string => {
+    const status = (err as { status?: number })?.status ?? 0;
+    if (status < 500) return t('styles.essenceAvatarError');
+    const reason = serverMessageOf(err);
+    const photoProblem = /bloquead|seguridad|safety|unable to process|no se gener|no image/i.test(reason);
+    return `${photoProblem ? t('styles.avatarTryOtherPhoto') : t('styles.essenceAvatarError')}\n\n${t('styles.avatarGemsRefunded')}`;
+  };
+
   const validateAndSave = async (target: PhotoTarget, asset: { base64: string; type: string }) => {
     setValidating(target);
     try {
@@ -95,7 +112,12 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
       await onSaveProfile(target === 'body' ? { bodyImage: dataUri } : { faceImage: dataUri });
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), `styles/avatar.${target}Photo`);
-      if (!isHandledByBridge(err)) showError(t('styles.avatarPhotoInvalidTitle'), t('styles.bodyPhotoError'));
+      if (!isHandledByBridge(err)) {
+        showError(
+          t('styles.avatarPhotoInvalidTitle'),
+          reportHandled(err, t('styles.bodyPhotoError'), 'validateBodyPhoto', { target }),
+        );
+      }
     } finally {
       setValidating(null);
     }
@@ -108,11 +130,15 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
    * validation (slow, network) carries on with its own spinner on the row.
    */
   const launchPicker = async (target: PhotoTarget, source: PhotoSource) => {
-    const res = source === 'camera' ? await openCamera() : await openGallery();
+    // zena: a JPEG reduced to ~1536 px. A full-size phone photo (or HEIC) is
+    // what Gemini answers "Unable to process input image" to.
+    const res = source === 'camera' ? await openCamera(PHOTO_OPTIONS) : await openGallery(PHOTO_OPTIONS);
     if (res.status !== 'success') return;
     const asset = res.response.assets?.[0];
-    if (!asset?.base64 || !asset.type) return;
-    validateAndSave(target, { base64: asset.base64, type: asset.type });
+    if (!asset?.base64) return;
+    // Resized photos come back as JPEG unless they were PNG.
+    const type = asset.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    validateAndSave(target, { base64: asset.base64, type });
   };
 
   const handleGenerateBody = async () => {
@@ -133,7 +159,9 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
       dispatch(loadProfile());
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'styles/avatar.generateBody');
-      if (!isHandledByBridge(err)) showError(t('styles.avatarGenerationErrorTitle'), t('styles.essenceAvatarError'));
+      if (!isHandledByBridge(err)) {
+        showError(t('styles.avatarGenerationErrorTitle'), reportHandled(err, avatarErrorText(err), 'generateAvatar'));
+      }
     } finally {
       setIsGeneratingBody(false);
     }
@@ -142,17 +170,24 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
   /** The face takes no description: without a photo there's nothing to portray. */
   const handleGenerateFace = async () => {
     if (!profile?.faceImage) return;
+    let faceContext: Record<string, unknown> | undefined;
     setIsGeneratingFace(true);
     try {
       const ref = await toBase64Image(profile.faceImage);
       if (!ref) throw new Error('Face photo unreadable');
       const image = await generateFaceAvatar(ref);
+      faceContext = { photoBytes: Math.round((ref.base64.length * 3) / 4), mimeType: ref.mimeType };
       dispatch(loadProfile());
       // Unlike the body avatar, this endpoint doesn't persist — save it.
       await onSaveProfile({ faceAvatarImage: asDataUrl(image, 'image/jpeg') });
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'styles/avatar.generateFace');
-      if (!isHandledByBridge(err)) showError(t('styles.avatarGenerationErrorTitle'), t('styles.essenceAvatarError'));
+      if (!isHandledByBridge(err)) {
+        showError(
+          t('styles.avatarGenerationErrorTitle'),
+          reportHandled(err, avatarErrorText(err), 'generateFaceAvatar', faceContext),
+        );
+      }
     } finally {
       setIsGeneratingFace(false);
     }
