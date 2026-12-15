@@ -52,6 +52,7 @@ import { AppDispatch, RootState } from '@utilities/store';
 import { addCalendarEvent } from '@features/schedule/api/calendarApi';
 import { loadCollection } from '@features/collection/collectionSlice';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { reportHandled } from '@utilities/errorReport';
 import {
   asDataUrl,
   combineOutfit,
@@ -339,7 +340,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
         return techSheet;
       } catch (err) {
         logError(err instanceof Error ? err : new Error(String(err)), 'styles/techSheet');
-        if (!isHandledByBridge(err)) toast.error(t('styles.techSheetError'));
+        if (!isHandledByBridge(err)) toast.error(reportHandled(err, t('styles.techSheetError'), 'techSheet'));
         return null;
       }
     },
@@ -380,7 +381,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
         await dispatch(editOutfit({ id: outfit.id, imageData: asDataUrl(b64) })).unwrap();
       } catch (err) {
         logError(err instanceof Error ? err : new Error(String(err)), 'styles/tryOnAvatar');
-        if (!isHandledByBridge(err)) toast.error(t('styles.tryOnError'));
+        if (!isHandledByBridge(err)) toast.error(reportHandled(err, t('styles.tryOnError'), 'combineOutfit'));
       } finally {
         setDressingOutfitId(null);
       }
