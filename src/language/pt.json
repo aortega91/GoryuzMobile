@@ -1347,7 +1347,9 @@
       },
       "shadeLight": "{{tone}} claro",
       "shadeDark": "{{tone}} escuro"
-    }
+    },
+    "avatarTryOtherPhoto": "Tente outra foto: de frente, com boa luz e só o seu rosto.",
+    "avatarGemsRefunded": "Nenhuma gema foi cobrada por esta tentativa."
   },
   "upgrade": {
     "lockedTitle": "Funcionalidade Bloqueada",

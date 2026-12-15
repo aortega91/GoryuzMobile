@@ -13,6 +13,7 @@ import { loadProfile, updateProfileLocally } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { reportHandled } from '@utilities/errorReport';
 import { analyzeColorimetry, saveColorimetryProfile } from '../../api/colorimetryApi';
 import { COLORIMETRY_QUESTIONS } from '../../colorimetry/constants';
 import { classifySeason, type ColorimetryAnswers, type ColorimetryMeasurement } from '../../colorimetry/colorimetry';
@@ -106,7 +107,7 @@ function ColorimetryWizard({ profile, closet, onGoToCloset, onUpgrade }: Props) 
       if (requiredPlan) onUpgrade(requiredPlan);
       // Out of gems (402): the modal already said it. Any other failure: zena's
       // message. Either way, back to the camera to retry.
-      if (!isHandledByBridge(err)) setError(t('styles.colorimetry.analysisError'));
+      if (!isHandledByBridge(err)) setError(reportHandled(err, t('styles.colorimetry.analysisError'), 'colorimetry'));
       setStep('camera');
     }
   };

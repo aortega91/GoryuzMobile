@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import messaging, { FirebaseMessagingTypes } from '@react-native-firebase/messaging';
 import notifee, { AndroidImportance, EventType } from '@notifee/react-native';
 
@@ -6,7 +6,7 @@ import { store } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
 import { requestNotificationPermission } from '@hooks/useNotificationPermission';
 import { setPendingDeepLink } from '@features/notifications/deepLinkSlice';
-import { resolveDeepLink } from '@features/notifications/deepLink';
+import { externalUrlOf, resolveDeepLink } from '@features/notifications/deepLink';
 import { loadNotifications } from '@features/notifications/notificationsSlice';
 import { navigationRef } from '@navigation/navigationRef';
 import i18n from '@language/index';
@@ -33,13 +33,19 @@ function handlePushTap(remoteMessage: PushTapSource): void {
 
   // Same resolution the in-app bell uses, so a notification opens the same
   // screen whichever of the two the user tapped.
-  const target = resolveDeepLink({
+  const source = {
     url: remoteMessage.data?.url as string | undefined,
     kind: remoteMessage.data?.kind as string | undefined,
     senderId: remoteMessage.data?.senderId as string | undefined,
     title: remoteMessage.notification?.title,
-  });
-  if (!target) return;
+  };
+  const target = resolveDeepLink(source);
+  if (!target) {
+    // `app_error` (admins) and any web link: the backoffice opens in the browser.
+    const external = externalUrlOf(source);
+    if (external) Linking.openURL(external).catch(() => {});
+    return;
+  }
 
   store.dispatch(setPendingDeepLink(target));
 

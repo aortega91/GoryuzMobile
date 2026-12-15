@@ -11,6 +11,7 @@ import { store, persistor } from '@utilities/store';
 import { setSession, clearSession } from '@features/auth/sessionSlice';
 import { initPush } from '@utilities/push';
 import { logError } from '@utilities/crashlytics';
+import { installCrashReporter, sendPendingCrash } from '@utilities/errorReport';
 import RootNavigator from '@navigation/RootNavigator';
 import { navigationRef } from '@navigation/navigationRef';
 import Loading from '@features/auth/screens/Loading';
@@ -18,6 +19,9 @@ import Toast from '@components/Toast';
 
 // Initialise i18n before the first render
 import '@language/index';
+
+// Uncaught JS errors go to the backoffice "Errores" module (sent on next launch).
+installCrashReporter();
 
 function App() {
   useEffect(() => {
@@ -38,6 +42,7 @@ function App() {
           }),
         );
         initPush().catch(err => logError(err, 'push:init'));
+        sendPendingCrash();
       } else {
         store.dispatch(clearSession());
       }

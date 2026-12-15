@@ -13,6 +13,7 @@
  * remaining params say what to open inside it.
  */
 
+import { ORIGIN } from '@api/client';
 import { ActiveModule } from '@features/home/types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -107,4 +108,19 @@ export function resolveDeepLink(source: DeepLinkSource): PendingDeepLink | null 
   }
 
   return { module };
+}
+
+/**
+ * A link that isn't an app screen but a web page — zena's `app_error` push to
+ * admins points at `/backoffice?module=appErrors&error=…` (the backoffice is
+ * web-only). Returned absolute, to open in the system browser; null for app
+ * views (`/?view=…`) and notices with no link. A kind the app doesn't know
+ * falls here too: if it carries a web link, that link opens.
+ */
+export function externalUrlOf(source: DeepLinkSource): string | null {
+  const url = source.url?.trim();
+  if (!url) return null;
+  const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  if (path === '' || path === '/') return null;
+  return url.startsWith('http') ? url : `${ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 }

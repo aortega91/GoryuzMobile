@@ -30,6 +30,7 @@ import { Occasion } from '@features/schedule/types';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { reportHandled } from '@utilities/errorReport';
 import { asDataUrl, combineOutfit, completeOutfit } from '../api/stylesGenerateApi';
 import GarmentPickerSheet from './outfitCreator/GarmentPickerSheet';
 import CompleteLookSheet, { CompletableSlot } from './outfitCreator/CompleteLookSheet';
@@ -145,7 +146,7 @@ function ManualOutfitCreator({
       dispatch(loadProfile());
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'ManualOutfitCreator.render');
-      if (!isHandledByBridge(err)) setError(t('styles.tryOnError'));
+      if (!isHandledByBridge(err)) setError(reportHandled(err, t('styles.tryOnError'), 'combineOutfit'));
     } finally {
       setIsRendering(false);
     }
@@ -185,7 +186,7 @@ function ManualOutfitCreator({
       setAdvice(result.reason || null);
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'ManualOutfitCreator.advise');
-      if (!isHandledByBridge(err)) setError(t('styles.creatorAdviseError'));
+      if (!isHandledByBridge(err)) setError(reportHandled(err, t('styles.creatorAdviseError'), 'garmentCompatibility'));
     } finally {
       setIsAdvising(false);
     }
