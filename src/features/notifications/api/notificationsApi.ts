@@ -22,7 +22,11 @@ export type NotificationKind =
   | 'gems'
   | 'chat_message'
   | 'closet_ready'
-  | 'custom';
+  | 'custom'
+  /** Admins only: a new or returning error in the backoffice "Errores" module. */
+  | 'app_error'
+  // A kind the app doesn't know yet must not break anything (zena note).
+  | (string & {});
 
 export interface ServerNotification {
   id: string;
