@@ -36,6 +36,7 @@ import GoogleLogo from '@assets/GoogleLogo';
 import { ORIGIN } from '@api/client';
 import { setSession } from '@features/auth/sessionSlice';
 import { syncUserSession } from '@features/auth/api/sessionApi';
+import { beginAccountSync } from '@utilities/accountGate';
 import { AppDispatch } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
 import { AuthTheme } from '@features/auth/theme';
@@ -138,6 +139,9 @@ function Login() {
   const handleGoogleSignIn = async () => {
     setErrorKey(null);
     setIsLoading(true);
+    // Firebase's sign-in fires the session listener before the zena account
+    // exists; API calls wait until the sync below ends (accountGate.ts).
+    const endAccountSync = beginAccountSync();
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
       // Logging out only signs out of Firebase (drawer, Profile, expired
@@ -166,6 +170,7 @@ function Login() {
       logLoginError('google', error);
       setErrorKey(getErrorKey(error));
     } finally {
+      endAccountSync();
       setIsLoading(false);
     }
   };
@@ -173,6 +178,9 @@ function Login() {
   const handleAppleSignIn = async () => {
     setErrorKey(null);
     setIsLoading(true);
+    // Firebase's sign-in fires the session listener before the zena account
+    // exists; API calls wait until the sync below ends (accountGate.ts).
+    const endAccountSync = beginAccountSync();
     try {
       const appleAuthRequestResponse = await appleAuth.performRequest({
         requestedOperation: appleAuth.Operation.LOGIN,
@@ -204,6 +212,7 @@ function Login() {
       logLoginError('apple', error);
       setErrorKey(getErrorKey(error));
     } finally {
+      endAccountSync();
       setIsLoading(false);
     }
   };
