@@ -18,6 +18,8 @@ import { logApiError } from '@utilities/crashlytics';
 import toast from '@utilities/toast';
 import i18n from '@language/index';
 import { notifyOutOfGemsFromResponse } from '@utilities/outOfGems';
+import { configureErrorReport, reportError } from '@utilities/errorReport';
+import { waitForAccount } from '@utilities/accountGate';
 
 // ─── Base URL ────────────────────────────────────────────────────────────────
 
@@ -120,6 +122,9 @@ export async function resolveAuthHeaders(
   }
 }
 
+// The backoffice error reporter posts with the same base URL and session.
+configureErrorReport({ baseUrl: BASE_URL, getHeaders: () => resolveAuthHeaders(false) });
+
 /** Synchronous Bearer header built from the cached token, for <Image> sources. */
 function authHeadersSync(): Record<string, string> {
   return cachedIdToken ? { Authorization: `Bearer ${cachedIdToken}` } : {};
@@ -167,6 +172,9 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const endpoint = path.startsWith('/') ? path : `/${path}`;
   const url = `${BASE_URL}${endpoint}`;
+  // A brand-new user: wait until the zena account exists (accountGate.ts).
+  // The sync call itself is the one request that must not wait.
+  if (endpoint !== '/firebase/session') await waitForAccount();
 
   const sendRequest = async (forceRefresh: boolean) => {
     const authHeaders = await resolveAuthHeaders(forceRefresh);
@@ -181,6 +189,12 @@ export async function apiRequest<T>(
     }).catch((networkError: unknown) => {
       // Network-level failure (no response at all)
       logApiError(endpoint, networkError);
+      reportError({
+        kind: 'network',
+        message: networkError instanceof Error ? networkError.message : 'Network request failed',
+        route: `/api${endpoint}`,
+        method: (options.method ?? 'GET').toUpperCase(),
+      });
       throw new ApiError(
         0,
         endpoint,
