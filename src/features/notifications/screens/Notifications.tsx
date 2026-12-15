@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Linking,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -13,7 +14,7 @@ import Touchable from '@components/Touchable';
 import useNotificationsTheme from '@hooks/useNotificationsTheme';
 import { BellIcon, CloseIcon } from '@assets/icons';
 import { AppDispatch, RootState } from '@utilities/store';
-import { resolveDeepLink } from '../deepLink';
+import { externalUrlOf, resolveDeepLink } from '../deepLink';
 import { setPendingDeepLink } from '../deepLinkSlice';
 import {
   loadNotifications,
@@ -115,12 +116,14 @@ function Notifications({ onClose }: Props) {
   const handlePress = useCallback((item: AppNotification) => {
     dispatch(markNotificationRead(item.id));
 
-    const target = resolveDeepLink({
-      url: item.url,
-      kind: item.kind,
-      title: item.title,
-    });
-    if (!target) return;
+    const source = { url: item.url, kind: item.kind, title: item.title };
+    const target = resolveDeepLink(source);
+    if (!target) {
+      // `app_error` (admins): the backoffice is web — open its link in the browser.
+      const external = externalUrlOf(source);
+      if (external) Linking.openURL(external).catch(() => {});
+      return;
+    }
 
     dispatch(setPendingDeepLink(target));
     onClose();
