@@ -12,6 +12,7 @@ import { setSession, clearSession } from '@features/auth/sessionSlice';
 import { initPush } from '@utilities/push';
 import { logError } from '@utilities/crashlytics';
 import { installCrashReporter, sendPendingCrash } from '@utilities/errorReport';
+import UpdateGate from '@components/UpdateGate';
 import RootNavigator from '@navigation/RootNavigator';
 import { navigationRef } from '@navigation/navigationRef';
 import Loading from '@features/auth/screens/Loading';
@@ -66,6 +67,8 @@ function App() {
           {/* Mounted at the root (not inside a screen) so toasts survive
               navigation — e.g. the session-expired toast shown as the app
               transitions from Home to Login. */}
+          {/* "Hay una nueva versión" / "Actualiza para seguir" (zena /api/app/version, 426). */}
+          <UpdateGate />
           <Toast />
         </SafeAreaProvider>
       </PersistGate>
