@@ -57,6 +57,8 @@ function PushNotificationsSection({ profile }: Props) {
   // `null` until touched counts as on (zena: `!== false`).
   const allOn = profile.pushEnabled !== false;
   const messagesOn = profile.pushMessagesEnabled !== false;
+  // Marketing consent: on by default (null or missing).
+  const marketingOn = profile.pushMarketingEnabled !== false;
 
   const enable = async () => {
     if (denied) {
@@ -75,8 +77,16 @@ function PushNotificationsSection({ profile }: Props) {
     }
   };
 
-  const savePreference = async (patch: { pushEnabled?: boolean; pushMessagesEnabled?: boolean }) => {
-    const previous = { pushEnabled: profile.pushEnabled, pushMessagesEnabled: profile.pushMessagesEnabled };
+  const savePreference = async (patch: {
+    pushEnabled?: boolean;
+    pushMessagesEnabled?: boolean;
+    pushMarketingEnabled?: boolean;
+  }) => {
+    const previous = {
+      pushEnabled: profile.pushEnabled,
+      pushMessagesEnabled: profile.pushMessagesEnabled,
+      pushMarketingEnabled: profile.pushMarketingEnabled,
+    };
     dispatch(updateProfileLocally(patch));
     try {
       dispatch(updateProfileLocally(await updateProfile(patch)));
@@ -154,6 +164,17 @@ function PushNotificationsSection({ profile }: Props) {
           !granted || !allOn,
           value => savePreference({ pushMessagesEnabled: value }),
           t('profile.pushMessagesDescription'),
+        )}
+        <View style={[styles.separator, { backgroundColor: pt.divider }]} />
+        {/* Marketing consent, not a technical setting: always editable, even
+            with the permission denied or all notifications off. The server
+            stops sending marketing pushes (kind "custom", marketing=true) when off. */}
+        {renderToggle(
+          t('profile.pushMarketing'),
+          marketingOn,
+          false,
+          value => savePreference({ pushMarketingEnabled: value }),
+          t('profile.pushMarketingDescription'),
         )}
       </View>
     </View>

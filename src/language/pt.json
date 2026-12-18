@@ -429,7 +429,9 @@
     "pushPermissionDenied": "Você bloqueou as notificações. Para reativá-las é preciso permitir nos ajustes do telefone.",
     "pushAll": "Todas as notificações",
     "pushMessages": "Mensagens",
-    "pushMessagesDescription": "Mensagens de amigos e pedidos de amizade."
+    "pushMessagesDescription": "Mensagens de amigos e pedidos de amizade.",
+    "pushMarketing": "Notificações de marketing",
+    "pushMarketingDescription": "Promoções e novidades da GORYUZ."
   },
   "schedule": {
     "title": "Agenda",
