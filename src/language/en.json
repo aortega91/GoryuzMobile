@@ -1713,5 +1713,13 @@
     "action_autoAssign": "Auto-assign outfits",
     "action_chat": "Message to the stylist",
     "action_chatVisionary": "Visionary mode"
+  },
+  "update": {
+    "optionalTitle": "A new version is available",
+    "optionalBody": "GORYUZ {{version}} is out. Update to get the latest.",
+    "requiredTitle": "Update to continue",
+    "requiredBody": "This version of GORYUZ no longer works. Update the app to keep using it.",
+    "cta": "Update",
+    "later": "Not now"
   }
 }

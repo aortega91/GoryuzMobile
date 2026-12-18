@@ -19,6 +19,7 @@ import toast from '@utilities/toast';
 import i18n from '@language/index';
 import { notifyOutOfGemsFromResponse } from '@utilities/outOfGems';
 import { configureErrorReport, reportError } from '@utilities/errorReport';
+import { APP_VERSION_HEADER, configureAppVersion, markUpdateRequired } from '@utilities/appVersion';
 import { waitForAccount } from '@utilities/accountGate';
 
 // ─── Base URL ────────────────────────────────────────────────────────────────
@@ -124,6 +125,8 @@ export async function resolveAuthHeaders(
 
 // The backoffice error reporter posts with the same base URL and session.
 configureErrorReport({ baseUrl: BASE_URL, getHeaders: () => resolveAuthHeaders(false) });
+// /api/app/version (the update notice) uses the same base URL.
+configureAppVersion(BASE_URL);
 
 /** Synchronous Bearer header built from the cached token, for <Image> sources. */
 function authHeadersSync(): Record<string, string> {
@@ -184,6 +187,8 @@ export async function apiRequest<T>(
         'Content-Type': 'application/json',
         Accept: 'application/json',
         ...authHeaders,
+        // zena: active users per version, and the 426 below the minimum.
+        ...(APP_VERSION_HEADER ? { 'X-Goryuz-App-Version': APP_VERSION_HEADER } : {}),
         ...(options.headers ?? {}),
       },
     }).catch((networkError: unknown) => {
@@ -237,6 +242,11 @@ export async function apiRequest<T>(
     // Out of gems: one global modal with the action, price and balance (zena's
     // fetch bridge). Screens silence their own error with isHandledByBridge.
     if (response.status === 402) notifyOutOfGemsFromResponse(parsedBody);
+    // This version is below the minimum: the blocking "Actualiza para seguir".
+    if (response.status === 426) {
+      const min = (parsedBody as { minSupportedVersionCode?: unknown } | undefined)?.minSupportedVersionCode;
+      markUpdateRequired(typeof min === 'number' ? min : undefined);
+    }
     throw apiError;
   }
 
