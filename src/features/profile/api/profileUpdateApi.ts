@@ -15,6 +15,7 @@ export interface UpdateProfilePayload {
   phoneCountryCode?: string;
   pushEnabled?: boolean;
   pushMessagesEnabled?: boolean;
+  pushMarketingEnabled?: boolean;
   gender?: 'male' | 'female' | 'neutral';
   aiName?: string;
   language?: string;
