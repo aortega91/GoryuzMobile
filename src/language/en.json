@@ -429,7 +429,9 @@
     "pushPermissionDenied": "You blocked notifications. To turn them back on you need to allow them in your phone settings.",
     "pushAll": "All notifications",
     "pushMessages": "Messages",
-    "pushMessagesDescription": "Messages from friends and friend requests."
+    "pushMessagesDescription": "Messages from friends and friend requests.",
+    "pushMarketing": "Marketing notifications",
+    "pushMarketingDescription": "GORYUZ promotions and news."
   },
   "schedule": {
     "title": "Schedule",
