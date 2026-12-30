@@ -44,8 +44,8 @@ import Schedule from '@features/schedule/screens/Schedule';
 import StylistChat from '@features/styles/components/stylistChat/StylistChat';
 import { closeStylistChat, openStylistChat, setStylistChatMode } from '@features/styles/stylesSlice';
 import OutOfGemsHost from '@components/OutOfGemsHost';
+import UpgradeHost from '@components/UpgradeHost';
 import Profile, { ProfileTab } from '@features/profile/screens/Profile';
-import Discover from '@features/discover/screens/Discover';
 import SecondLife from '@features/secondLife/screens/SecondLife';
 import Notifications from '@features/notifications/screens/Notifications';
 import Subscription from '@features/subscription/screens/Subscription';
@@ -837,7 +837,6 @@ function Home() {
               onOpenStylePrompt={() => openStyles('prompt')}
               onOpenLooks={() => openStyles('looks')}
               onOpenCloset={() => setActiveModule('closet')}
-              onOpenPlans={openPlans}
               onTaskPress={handleOnboardingTask}
             />
           )}
@@ -886,7 +885,6 @@ function Home() {
           {activeModule === 'profile' && (
             <Profile onViewPlans={openPlans} entry={profileEntry} />
           )}
-          {activeModule === 'discover' && <Discover />}
           {activeModule === 'second_life' && <SecondLife />}
           {activeModule === 'circle' && <Circle />}
           {activeModule === 'community' && (
@@ -982,6 +980,14 @@ function Home() {
       {/* "Te faltan gemas": any 402 from a paid action (bridge in @utilities/outOfGems) */}
       <OutOfGemsHost
         onGetGems={() => {
+          dispatch(closeStylistChat());
+          openPlans();
+        }}
+      />
+
+      {/* Upgrade invitation: any 403 plan_restricted or locked button (@utilities/planRestricted) */}
+      <UpgradeHost
+        onUpgrade={() => {
           dispatch(closeStylistChat());
           openPlans();
         }}
