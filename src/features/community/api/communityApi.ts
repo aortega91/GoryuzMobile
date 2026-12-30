@@ -78,10 +78,10 @@ export function unfollowUser(id: string): Promise<{ success: boolean }> {
   return apiDelete(`/friends/${id}`);
 }
 
-export async function fetchConversations(userId: string): Promise<Conversation[]> {
-  const results: any[] = await apiGet(
-    `/chat/conversations?userId=${encodeURIComponent(userId)}`,
-  );
+// The server takes the user from the session (zena ignores ?userId=); the
+// argument is kept so callers can still wait for the profile before calling.
+export async function fetchConversations(_userId?: string): Promise<Conversation[]> {
+  const results: any[] = await apiGet('/chat/conversations');
   return results
     .map(conv => {
       const last = conv.lastMessage ?? null;
