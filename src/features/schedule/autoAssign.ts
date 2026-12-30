@@ -10,8 +10,6 @@ import { ScheduleOutfit } from './types';
 export const MAX_AUTO_ASSIGN_DAYS = 14;
 export const QUICK_DAY_COUNTS = [3, 5, 7] as const;
 export const DEFAULT_DAY_COUNT = 3;
-/** zena `GEM_COSTS.autoAssign` seed: charged per requested day. */
-export const AUTO_ASSIGN_GEM_COST = 5;
 export const MOTIVE_MAX_LENGTH = 500;
 
 /** zena `WEARABLE_KINDS`: beauty designs are not a look you can wear. */
