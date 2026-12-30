@@ -7,6 +7,7 @@ import Touchable from '@components/Touchable';
 import useHomeTheme from '@hooks/useHomeTheme';
 import { AppDispatch, RootState } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
+import { usePricing } from '@utilities/pricing';
 import { ChevronDownIcon, CloudIcon, CloudRainIcon, LockIcon, SparklesIcon, SunIcon } from '@assets/icons';
 import { fetchWeatherForecast } from '@features/schedule/api/weatherApi';
 import { loadEvents, loadTrips } from '@features/schedule/scheduleSlice';
@@ -44,6 +45,9 @@ function TodayCard({ agendaAllowed, onOpenAgenda, onAutoAssign, onLocked }: Prop
   const { t, i18n } = useTranslation();
   const locale = localeFor(i18n.language);
   const h = useHomeTheme().home;
+  // The plan that includes the Agenda, by its backoffice name (never hard-coded).
+  const { planName, requiredPlanFor } = usePricing();
+  const agendaPlan = planName(requiredPlanFor('autoAssign'));
   const dispatch = useDispatch<AppDispatch>();
 
   const latitude = useSelector((state: RootState) => state.location?.latitude);
@@ -102,7 +106,9 @@ function TodayCard({ agendaAllowed, onOpenAgenda, onAutoAssign, onLocked }: Prop
   const sel = days[selected] ?? today;
 
   const planText = (d: typeof today) => {
-    if (!agendaAllowed) return t('home.agendaLockedLine');
+    if (!agendaAllowed) {
+      return agendaPlan ? t('home.agendaLockedLine', { plan: agendaPlan }) : t('home.agendaLockedLineNoPlan');
+    }
     return d.plan ?? t('home.noPlanYet');
   };
 
@@ -154,7 +160,11 @@ function TodayCard({ agendaAllowed, onOpenAgenda, onAutoAssign, onLocked }: Prop
                 <LockIcon size={13} color={h.panelMuted} strokeWidth={2.4} />
               )}
               <Text style={[styles.pillText, { color: agendaAllowed ? h.primaryChipText : h.panelMuted }]}>
-                {agendaAllowed ? t('home.autoAssign') : t('home.agendaInCenit')}
+                {agendaAllowed
+                  ? t('home.autoAssign')
+                  : agendaPlan
+                    ? t('home.agendaInPlan', { plan: agendaPlan })
+                    : t('home.quickAgenda')}
               </Text>
             </Touchable>
             <Touchable

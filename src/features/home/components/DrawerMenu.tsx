@@ -74,12 +74,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: color => <CalendarIcon size={20} color={color} />,
   },
   {
-    module: 'discover',
-    labelKey: 'menu.discover',
-    icon: color => <SparklesIcon size={20} color={color} />,
-    hidden: true,
-  },
-  {
     module: 'second_life',
     labelKey: 'menu.secondLife',
     icon: color => <ArchiveIcon size={20} color={color} />,
