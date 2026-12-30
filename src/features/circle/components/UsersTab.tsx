@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import useCircleTheme from '@hooks/useCircleTheme';
 import { capitalize } from '@features/schedule/dates';
+import { planNameOf, usePricing } from '@utilities/pricing';
 import { AmbassadorSelf } from '../types';
 import { Section, useCircleFormat } from './CirclePieces';
 
@@ -16,7 +17,10 @@ function UsersTab({ data }: { data: AmbassadorSelf }) {
   const { t, money, month, date } = useCircleFormat();
   const c = useCircleTheme().circle;
 
+  usePricing(); // re-render when the plan names arrive
   const planName = (plan: string | null) => {
+    const fromTarifario = planNameOf(plan);
+    if (fromTarifario) return fromTarifario;
     if (plan && KNOWN_PLANS.includes(plan)) return t(`circle.plans.${plan}`);
     return plan || '—';
   };
