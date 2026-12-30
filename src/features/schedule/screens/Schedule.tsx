@@ -37,6 +37,7 @@ import { purchasesEnabled } from '@utilities/purchases';
 import { loadProfile } from '@features/home/profileSlice';
 
 import SubmodulesCoachMark, { SubmoduleHintItem } from '@components/SubmodulesCoachMark';
+import { usePricing } from '@utilities/pricing';
 import {
   loadEvents,
   loadTrips,
@@ -141,6 +142,9 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits, initialIntent = nu
   // Only lock once the plan is known, so who has it never sees the lock flash.
   const subscriptionPlan = useSelector((state: RootState) => state.profile.data?.plan);
   const { isAllowed } = usePlanAccess();
+  // The plan that includes the Agenda, by its backoffice name (never hard-coded).
+  const { planName, requiredPlanFor } = usePricing();
+  const agendaPlan = planName(requiredPlanFor('autoAssign'));
   const isLocked = subscriptionPlan !== undefined && !isAllowed('autoAssign');
 
   const { width: windowWidth } = useWindowDimensions();
@@ -1035,7 +1039,7 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits, initialIntent = nu
             <CrownIcon size={48} color={s.lockIcon} />
             <Text style={[styles.lockTitle, { color: s.lockTitle }]}>{t('schedule.lockedTitle')}</Text>
             <Text style={[styles.lockDesc, { color: s.lockDesc }]}>
-              {t('schedule.lockedDesc', { plan: 'Cenit' })}
+              {agendaPlan ? t('schedule.lockedDesc', { plan: agendaPlan }) : t('schedule.lockedDescNoPlan')}
             </Text>
             {purchasesEnabled && (
               <Touchable
@@ -1043,7 +1047,7 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits, initialIntent = nu
                 borderRadius={12}
                 style={[styles.lockButton, { backgroundColor: s.lockButtonBackground }]}
               >
-                <Text style={[styles.lockButtonText, { color: s.lockButtonText }]}>{t('schedule.lockedCta')}</Text>
+                <Text style={[styles.lockButtonText, { color: s.lockButtonText }]}>{agendaPlan ? t('schedule.lockedCta', { plan: agendaPlan }) : t('schedule.lockedCtaNoPlan')}</Text>
                 <ArrowRightIcon size={18} color={s.lockButtonText} />
               </Touchable>
             )}
