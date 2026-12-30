@@ -55,6 +55,8 @@ const VIEW_TO_MODULE: Partial<Record<string, ActiveModule>> = {
   profile: 'profile',
   messages: 'community',
   community: 'community',
+  // friend_request / friend_accepted: the friends list lives in Community.
+  friends: 'community',
   closet: 'closet',
   schedule: 'schedule',
   styles: 'styles',
@@ -66,8 +68,14 @@ const VIEW_TO_MODULE: Partial<Record<string, ActiveModule>> = {
 /** Kind → view, for a push whose url is missing or not one we understand. */
 const KIND_TO_VIEW: Partial<Record<string, string>> = {
   chat_message: 'messages',
-  gems: 'profile',
   closet_ready: 'closet',
+  closet_failed: 'closet',
+  friend_request: 'friends',
+  friend_accepted: 'friends',
+  onboarding_reward: 'home',
+  gems_renewed: 'subscription',
+  // Old bell rows from before `gems_renewed` replaced it.
+  gems: 'profile',
 };
 
 // ─── Resolution ───────────────────────────────────────────────────────────────

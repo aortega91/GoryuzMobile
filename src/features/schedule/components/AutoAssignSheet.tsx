@@ -26,11 +26,11 @@ import {
   Wand2Icon,
 } from '@assets/icons';
 import { logError } from '@utilities/crashlytics';
+import { usePricing } from '@utilities/pricing';
 
 import { AutoAssignment, Occasion, ScheduleOutfit } from '../types';
 import { capitalize, fromDateKey, localeFor } from '../dates';
 import {
-  AUTO_ASSIGN_GEM_COST,
   DEFAULT_DAY_COUNT,
   MAX_AUTO_ASSIGN_DAYS,
   MOTIVE_MAX_LENGTH,
@@ -94,6 +94,7 @@ function AutoAssignSheet({
   onGoToOutfits,
 }: Props) {
   const { t, i18n } = useTranslation();
+  const pricing = usePricing();
   const locale = localeFor(i18n.language);
   const s = useScheduleTheme().schedule;
   const sheetRef = useRef<BottomSheetHandle>(null);
@@ -115,7 +116,7 @@ function AutoAssignSheet({
   const allDays = rangeKeys(startDate, dayCount);
   const endDate = allDays[allDays.length - 1];
   const { eligible: eligibleDays, fullCount } = splitEligibleDays(allDays, eventsOn, maxPerDay);
-  const totalCost = AUTO_ASSIGN_GEM_COST * eligibleDays.length;
+  const totalCost = pricing.cost('autoAssign') * eligibleDays.length;
 
   const outfitById = useMemo(() => new Map(outfits.map(o => [o.id, o])), [outfits]);
 

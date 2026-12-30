@@ -37,6 +37,7 @@ import { Occasion } from '@features/schedule/types';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { usePricing } from '@utilities/pricing';
 import { Base64Image, asDataUrl, generateOutfitIdeas } from '../api/stylesGenerateApi';
 import { capsuleIdeaNames } from '../api/stylesApi';
 import { saveIdeasToCapsule } from '../stylesSlice';
@@ -53,8 +54,6 @@ interface Props {
 
 /** Cap agreed with the per-idea charge in zena's middleware. */
 const COUNTS = [1, 2, 3, 4] as const;
-/** zena GEM_COSTS.outfitIdea — charged per idea. */
-const IDEA_GEM_COST = 10;
 /** zena compresses the reference to its PREMIUM tier (1280px). */
 const REFERENCE_PICK_OPTIONS = { maxWidth: 1280, maxHeight: 1280, quality: 0.8 } as const;
 
@@ -67,6 +66,9 @@ const REFERENCE_PICK_OPTIONS = { maxWidth: 1280, maxHeight: 1280, quality: 0.8 }
  */
 function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
   const { t } = useTranslation();
+  // Prices come from the tarifario (/pricing), never from constants.
+  const pricing = usePricing();
+  const ideaCost = pricing.cost('outfitIdea');
   const { styles: s } = useStylesTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { openCamera, openGallery, blockedPermission, handleOpenSettings, dismissPermissionModal } =
@@ -88,7 +90,7 @@ function OutfitIdeasCreator({ onClose, onViewCapsule, colorSeason }: Props) {
   const [savedCategory, setSavedCategory] = useState<Occasion>('casual');
 
   const busy = isGenerating || isSaving;
-  const totalCost = IDEA_GEM_COST * count;
+  const totalCost = ideaCost * count;
   const canGenerate = occasion.trim().length > 0 && !busy;
 
   const handlePickReference = async (source: PhotoSource) => {

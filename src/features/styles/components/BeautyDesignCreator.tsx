@@ -42,6 +42,7 @@ import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
 import { reportHandled } from '@utilities/errorReport';
+import { gemLabel, usePricing } from '@utilities/pricing';
 import {
   Base64Image,
   asDataUrl,
@@ -55,7 +56,6 @@ import {
 import { addOutfit } from '../stylesSlice';
 import { BeautyKind, Outfit, TechSheet } from '../types';
 import {
-  BEAUTY_GEM_COST,
   BEAUTY_OPTIONS,
   BeautyQuestion,
   NAIL_SHAPES,
@@ -149,6 +149,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
   // zena: beauty is gated by its own action in the tarifario (Glow and up today).
   const { isAllowed, requiredPlan } = usePlanAccess();
   const beautyAction = kind === 'hair' ? 'haircut' : kind;
+  const pricing = usePricing();
   const isVip = isAllowed(beautyAction);
   // Face first: beauty needs a close-up. The generated face avatar beats the
   // raw photo, which would hand the model a full body with a tiny face.
@@ -530,7 +531,7 @@ function BeautyDesignCreator({ kind, profile, outfits, onClose, onSaved }: Props
               {!isGenerating && (
                 <View style={styles.gemRow}>
                   <GemIcon size={13} color={s.toneOnColor} />
-                  <Text style={[styles.gemText, { color: s.toneOnColor }]}>{BEAUTY_GEM_COST[kind]}</Text>
+                  <Text style={[styles.gemText, { color: s.toneOnColor }]}>{gemLabel(pricing.cost(beautyAction), t)}</Text>
                 </View>
               )}
             </Touchable>

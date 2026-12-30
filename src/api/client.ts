@@ -18,6 +18,7 @@ import { logApiError } from '@utilities/crashlytics';
 import toast from '@utilities/toast';
 import i18n from '@language/index';
 import { notifyOutOfGemsFromResponse } from '@utilities/outOfGems';
+import { notifyPlanRestrictedFromResponse } from '@utilities/planRestricted';
 import { configureErrorReport, reportError } from '@utilities/errorReport';
 import { APP_VERSION_HEADER, configureAppVersion, markUpdateRequired } from '@utilities/appVersion';
 import { waitForAccount } from '@utilities/accountGate';
@@ -242,6 +243,8 @@ export async function apiRequest<T>(
     // Out of gems: one global modal with the action, price and balance (zena's
     // fetch bridge). Screens silence their own error with isHandledByBridge.
     if (response.status === 402) notifyOutOfGemsFromResponse(parsedBody);
+    // Not in the plan: one global upgrade invitation (zena planRestricted.ts).
+    if (response.status === 403) notifyPlanRestrictedFromResponse(parsedBody);
     // This version is below the minimum: the blocking "Actualiza para seguir".
     if (response.status === 426) {
       const min = (parsedBody as { minSupportedVersionCode?: unknown } | undefined)?.minSupportedVersionCode;

@@ -6,8 +6,8 @@ import BottomSheet from '@components/BottomSheet';
 import Touchable from '@components/Touchable';
 import useStylesTheme from '@hooks/useStylesTheme';
 import { FileTextIcon, GemIcon, SparklesIcon } from '@assets/icons';
+import { gemLabel, usePricing } from '@utilities/pricing';
 import { Outfit, TechSheet } from '../types';
-import { TECH_SHEET_GEM_COST } from '../beautyOptions';
 
 interface Props {
   outfit: Outfit;
@@ -23,6 +23,7 @@ interface Props {
  */
 function TechSheetSheet({ outfit, onClose, onGenerate }: Props) {
   const { t } = useTranslation();
+  const techSheetCost = usePricing().cost('techSheet');
   const { styles: s } = useStylesTheme();
   const [sheet, setSheet] = useState<TechSheet | null>(outfit.techSheet);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -72,7 +73,7 @@ function TechSheetSheet({ outfit, onClose, onGenerate }: Props) {
             {!isGenerating && (
               <>
                 <GemIcon size={12} color={s.buttonPrimaryText} />
-                <Text style={[styles.generateText, { color: s.buttonPrimaryText }]}>{TECH_SHEET_GEM_COST}</Text>
+                <Text style={[styles.generateText, { color: s.buttonPrimaryText }]}>{gemLabel(techSheetCost, t)}</Text>
               </>
             )}
           </Touchable>

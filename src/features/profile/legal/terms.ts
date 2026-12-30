@@ -1,7 +1,9 @@
 import type { LegalDocument } from './types';
 
 /**
- * Términos y Condiciones de Uso vigentes (versión del 23 de julio de 2026).
+ * Términos y Condiciones de Uso vigentes (versión del 30 de diciembre de 2026;
+ * única diferencia con la del 23 de julio: la cláusula 8 ya no nombra los
+ * planes, porque sus nombres se editan en el backoffice).
  *
  * Transcripción del documento firmado. No lo edites para "mejorar la
  * redacción": cualquier cambio de fondo tiene que venir de una versión nueva
@@ -9,7 +11,7 @@ import type { LegalDocument } from './types';
  */
 export const TERMS_AND_CONDITIONS: LegalDocument = {
   title: 'TÉRMINOS Y CONDICIONES DE USO',
-  lastUpdated: '23 de julio de 2026',
+  lastUpdated: '30 de diciembre de 2026',
   intro: [],
   sections: [
     {
@@ -178,7 +180,7 @@ export const TERMS_AND_CONDITIONS: LegalDocument = {
       blocks: [
         {
           type: 'p',
-          text: 'GORYUZ puede ofrecer distintos planes de suscripción, incluyendo Start, Glow y Cenit. Las funciones, cantidad de Gemas, precio, periodicidad y beneficios de cada plan se mostrarán antes de que confirmes la contratación.',
+          text: 'GORYUZ puede ofrecer distintos planes de suscripción, cuyos nombres pueden cambiar y se muestran en la App. Las funciones, cantidad de Gemas, precio, periodicidad y beneficios de cada plan se mostrarán antes de que confirmes la contratación.',
         },
         {
           type: 'p',

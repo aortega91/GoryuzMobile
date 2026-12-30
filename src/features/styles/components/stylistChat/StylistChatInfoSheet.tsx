@@ -6,7 +6,7 @@ import BottomSheet, { BottomSheetHandle } from '@components/BottomSheet';
 import Touchable from '@components/Touchable';
 import { BotIcon, GemIcon, MessageIcon, ShirtIcon, SparklesIcon } from '@assets/icons';
 import useStylesTheme from '@hooks/useStylesTheme';
-import { COMBINE_OUTFIT_GEM_COST, STYLIST_CHAT_GEM_COST } from '../../api/stylistChatApi';
+import { usePricing } from '@utilities/pricing';
 
 interface Props {
   aiName: string;
@@ -20,10 +20,11 @@ function StylistChatInfoSheet({ aiName, onClose }: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
   const sheetRef = useRef<BottomSheetHandle>(null);
+  const pricing = usePricing();
 
   const steps = [
-    { key: 'talk', Icon: MessageIcon, cost: STYLIST_CHAT_GEM_COST },
-    { key: 'look', Icon: SparklesIcon, cost: COMBINE_OUTFIT_GEM_COST },
+    { key: 'talk', Icon: MessageIcon, cost: pricing.cost('chat') },
+    { key: 'look', Icon: SparklesIcon, cost: pricing.cost('combineOutfit') },
     { key: 'save', Icon: ShirtIcon, cost: 0 },
   ];
 

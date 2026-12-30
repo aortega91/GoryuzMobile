@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import UpgradeModal, { RequiredPlan } from '@components/UpgradeModal';
+import { requestUpgrade } from '@utilities/planRestricted';
 import useHomeTheme from '@hooks/useHomeTheme';
 import usePlanAccess from '@hooks/usePlanAccess';
 import { CalendarDaysIcon, PlusCircleIcon, RecycleIcon, ShirtIcon } from '@assets/icons';
@@ -45,7 +45,6 @@ interface HomePanelProps {
   onOpenCloset: () => void;
   onOpenFriends: () => void;
   onOpenMessages: () => void;
-  onOpenPlans: () => void;
   onTaskPress: (task: OnboardingTaskKey) => void;
 }
 
@@ -85,13 +84,11 @@ function HomePanel({
   onOpenCloset,
   onOpenFriends,
   onOpenMessages,
-  onOpenPlans,
   onTaskPress,
 }: HomePanelProps) {
   const { t } = useTranslation();
   const h = useHomeTheme().home;
-  const { isAllowed, requiredPlan } = usePlanAccess();
-  const [upgradePlan, setUpgradePlan] = useState<RequiredPlan | null>(null);
+  const { isAllowed } = usePlanAccess();
 
   // zena: "Hola, {first name}" on Inicio.
   const name = (getDisplayName(profile) || fallbackName || t('home.defaultName')).split(/\s+/)[0];
@@ -100,7 +97,7 @@ function HomePanel({
   const visionaryAllowed = isAllowed('chatVisionary');
   const beautyAllowed = isAllowed('haircut');
 
-  const lockedAgenda = () => setUpgradePlan(requiredPlan('autoAssign'));
+  const lockedAgenda = () => requestUpgrade({ action: 'autoAssign' });
 
   const quickItems: QuickAccessItem[] = [
     {
@@ -119,7 +116,7 @@ function HomePanel({
       tint: h.quickTintCapsule,
       ink: h.quickInkCapsule,
       locked: !capsuleAllowed,
-      onPress: capsuleAllowed ? onOpenCapsule : () => setUpgradePlan(requiredPlan('outfitIdea')),
+      onPress: capsuleAllowed ? onOpenCapsule : () => requestUpgrade({ action: 'outfitIdea' }),
     },
     {
       key: 'circular',
@@ -160,14 +157,13 @@ function HomePanel({
 
   const gateOpen = (gate: ShortcutGate) => (gate === 'agenda' ? agendaAllowed : beautyAllowed);
   const lockedGate = (gate: ShortcutGate) =>
-    setUpgradePlan(requiredPlan(gate === 'agenda' ? 'autoAssign' : 'haircut'));
+    requestUpgrade({ action: gate === 'agenda' ? 'autoAssign' : 'haircut' });
 
   // The checklist goes away for good once its gems are collected.
   const showFirstSteps = !!onboarding && !onboarding.rewardClaimed;
   const showShortcuts = !!onboarding && onboarding.rewardClaimed;
 
   return (
-    <>
       <ScrollView
         style={[styles.root, { backgroundColor: h.background }]}
         contentContainerStyle={styles.content}
@@ -182,7 +178,7 @@ function HomePanel({
         <StylistCard
           onAsk={onAskStylist}
           visionaryLocked={!visionaryAllowed}
-          onVisionaryLocked={() => setUpgradePlan(requiredPlan('chatVisionary'))}
+          onVisionaryLocked={() => requestUpgrade({ action: 'chatVisionary' })}
         />
 
         <QuickAccess items={quickItems} />
@@ -210,16 +206,6 @@ function HomePanel({
         <View style={styles.bottomSpace} />
       </ScrollView>
 
-      <UpgradeModal
-        visible={upgradePlan !== null}
-        requiredPlan={upgradePlan ?? 'vip'}
-        onUpgrade={() => {
-          setUpgradePlan(null);
-          onOpenPlans();
-        }}
-        onClose={() => setUpgradePlan(null)}
-      />
-    </>
   );
 }
 

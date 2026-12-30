@@ -57,6 +57,7 @@ import useProfileTheme from '@hooks/useProfileTheme';
 import toast from '@utilities/toast';
 import { purchasesEnabled } from '@utilities/purchases';
 import { ApiError } from '@api/client';
+import { planNameOf, usePricing } from '@utilities/pricing';
 import {
   ALIAS_MAX_LENGTH,
   NICKNAME_MAX_LENGTH,
@@ -93,8 +94,11 @@ type LegalDoc = 'terms' | 'privacy' | null;
 
 // ─── Plan helpers ─────────────────────────────────────────────────────────────
 
-// Server plan ids (zena `SubscriptionPlan`); test plans and unknown ids show as free.
+// The plan's visible name is the one edited in the backoffice (/pricing). The
+// translations are only a placeholder until the tarifario has loaded.
 function getPlanName(plan: string, t: (key: string) => string): string {
+  const fromTarifario = planNameOf(plan);
+  if (fromTarifario) return fromTarifario;
   if (plan === 'vip') return t('profile.planVip');
   if (plan === 'standard') return t('profile.planStandard');
   return t('profile.planFree');
@@ -869,6 +873,7 @@ function Profile({ onViewPlans, entry }: ProfileProps) {
 
   const avatarUrl = localAvatarUri ?? profile?.avatarUrl ?? user?.photoURL ?? null;
   const nameInitial = (profile?.name ?? user?.displayName ?? '?').charAt(0).toUpperCase();
+  usePricing(); // re-render when the tarifario (plan names) arrives
   const planName = getPlanName(profile?.plan ?? 'free', t);
   const isPremium = profile?.plan && profile.plan !== 'free';
   const nicknameHasError = nicknameStatus === 'taken' || nicknameStatus === 'invalid';

@@ -3,6 +3,8 @@ import { ImpactStats, UserProfile } from '@features/home/api/profileApi';
 
 export interface UpdateProfilePayload {
   impactStats?: ImpactStats;
+  /** Marketplace favorites — the whole list (zena keeps them on the profile). */
+  marketplaceFavorites?: string[];
   /**
    * How the app addresses the user. The name comes locked from the Google
    * account, so this is the editable override; empty = use the name

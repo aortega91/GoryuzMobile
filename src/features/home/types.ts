@@ -6,7 +6,6 @@ export type ActiveModule =
   | 'styles'
   | 'schedule'
   | 'profile'
-  | 'discover'
   | 'second_life'
   | 'community'
   /** Círculo GORYUZ — only for ambassadors (zena hides it for everyone else). */

@@ -12,6 +12,8 @@
  * top: `if (!isHandledByBridge(err)) setError(…)`.
  */
 
+import { isPlanRestrictedError } from './planRestricted';
+
 export interface OutOfGemsDetail {
   /** Tarifario key (ActionKey), e.g. "colorimetry". */
   action?: string;
@@ -62,9 +64,9 @@ export function isOutOfGemsError(err: unknown): boolean {
 }
 
 /**
- * The modal already told the user: don't add an error underneath. (Plan
- * restrictions, 403, are still opened by each screen with UpgradeModal.)
+ * A global modal already told the user — "Te faltan gemas" (402) or the
+ * upgrade invitation (403 plan_restricted): don't add an error underneath.
  */
 export function isHandledByBridge(err: unknown): boolean {
-  return isOutOfGemsError(err);
+  return isOutOfGemsError(err) || isPlanRestrictedError(err);
 }

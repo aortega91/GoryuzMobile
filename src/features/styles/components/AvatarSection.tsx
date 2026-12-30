@@ -28,6 +28,7 @@ import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
 import { reportHandled, serverMessageOf } from '@utilities/errorReport';
+import { gemLabel, usePricing } from '@utilities/pricing';
 import {
   asDataUrl,
   generateAvatarImage,
@@ -49,8 +50,6 @@ interface Props {
 
 type PhotoTarget = 'body' | 'face';
 
-/** zena GEM_COSTS.generateAvatar / generateFaceAvatar. */
-const AVATAR_GEM_COST = 10;
 
 /**
  * Avatar submodule (zena StylistView "avatar" tab). Two avatars, two paths:
@@ -64,6 +63,7 @@ const PHOTO_OPTIONS: { maxWidth: number; maxHeight: number; quality: 0.8 } = { m
 
 function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProfile, onUpgrade }: Props) {
   const { t } = useTranslation();
+  const pricing = usePricing();
   const { styles: s } = useStylesTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { openCamera, openGallery } = useCameraPermission();
@@ -250,6 +250,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
     loading: boolean,
     disabled: boolean,
     onPress: () => void,
+    cost: number,
   ) => (
     <Touchable
       onPress={gated(onPress)}
@@ -262,7 +263,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
       {isVip ? (
         <>
           <GemIcon size={12} color={s.toneOnColor} />
-          <Text style={[styles.generateText, { color: s.toneOnColor }]}>{AVATAR_GEM_COST}</Text>
+          <Text style={[styles.generateText, { color: s.toneOnColor }]}>{gemLabel(cost, t)}</Text>
         </>
       ) : (
         <LockIcon size={13} color={s.toneOnColor} />
@@ -340,6 +341,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
           isGeneratingBody,
           !avatarPrompt.trim() && !profile?.bodyImage,
           handleGenerateBody,
+          pricing.cost('generateAvatar'),
         )}
       </View>
 
@@ -387,6 +389,7 @@ function AvatarSection({ profile, avatarPrompt, onChangeAvatarPrompt, onSaveProf
           isGeneratingFace,
           !profile?.faceImage,
           handleGenerateFace,
+          pricing.cost('generateFaceAvatar'),
         )}
       </View>
 

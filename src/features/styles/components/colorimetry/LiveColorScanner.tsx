@@ -28,7 +28,6 @@ import {
 } from 'react-native-vision-camera';
 
 import Touchable from '@components/Touchable';
-import { requiredPlanFromError, RequiredPlan } from '@components/UpgradeModal';
 import useStylesTheme from '@hooks/useStylesTheme';
 import {
   AlertTriangleIcon,
@@ -43,6 +42,7 @@ import { loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { isPlanRestrictedError } from '@utilities/planRestricted';
 import { toBase64Image } from '../../api/stylesGenerateApi';
 import {
   analyzeColorDrape,
@@ -63,8 +63,6 @@ interface Props {
   profile: UserProfile | null;
   onClose: () => void;
   onSaveDrape: (color: SavedDrapeColor) => void;
-  /** The endpoint refused for the plan: the caller shows the upgrade sheet. */
-  onUpgrade: (plan: RequiredPlan) => void;
 }
 
 /** zena scans the garment again every 8 s while live is on. */
@@ -94,7 +92,7 @@ const toError = (err: unknown) => (err instanceof Error ? err : new Error(String
  * against the user's avatar. Each analysis costs gems, charged server-side.
  */
 function LiveColorScanner({
-  mode, profile, onClose, onSaveDrape, onUpgrade,
+  mode, profile, onClose, onSaveDrape,
 }: Props) {
   const { t } = useTranslation();
   const { styles: s } = useStylesTheme();
@@ -169,19 +167,17 @@ function LiveColorScanner({
     return userImageRef.current;
   }, [profile?.avatarImage, profile?.bodyImage]);
 
-  /** Shared failure path: plan → upgrade sheet; anything else stops live. */
+  /** Shared failure path: plan → close (the 403 bridge invites to upgrade); anything else stops live. */
   const handleFailure = useCallback((err: unknown) => {
-    const plan = requiredPlanFromError(err);
-    if (plan) {
+    if (isPlanRestrictedError(err)) {
       onClose();
-      onUpgrade(plan);
       return;
     }
     logError(toError(err), `liveScanner.${mode}`);
     setIsLive(false);
     // Out of gems: the modal already said it, no result text under it.
     setResult(isHandledByBridge(err) ? '' : t('styles.drape.error'));
-  }, [mode, onClose, onUpgrade, t]);
+  }, [mode, onClose, t]);
 
   const analyze = useCallback(async (colorName?: string) => {
     if (processingRef.current) return;

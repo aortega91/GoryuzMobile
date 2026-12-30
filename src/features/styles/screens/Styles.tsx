@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 
 import Touchable from '@components/Touchable';
 import BottomSheet from '@components/BottomSheet';
-import UpgradeModal, { RequiredPlan } from '@components/UpgradeModal';
+import usePlanAccess from '@hooks/usePlanAccess';
 import SubmodulesCoachMark from '@components/SubmodulesCoachMark';
 import useStylesTheme from '@hooks/useStylesTheme';
 import {
@@ -52,6 +52,8 @@ import { AppDispatch, RootState } from '@utilities/store';
 import { addCalendarEvent } from '@features/schedule/api/calendarApi';
 import { loadCollection } from '@features/collection/collectionSlice';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { requestUpgrade } from '@utilities/planRestricted';
+import { usePricing } from '@utilities/pricing';
 import { reportHandled } from '@utilities/errorReport';
 import {
   asDataUrl,
@@ -114,7 +116,6 @@ type Creator = 'manual' | 'ai' | 'ideas' | 'mix' | BeautyKind | null;
 type IconCmp = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
 const BOTTOM_TAB_HEIGHT = 56;
-const TRY_ON_GEM_COST = 10;
 const RATINGS = [1, 2, 3, 4, 5];
 
 /** Kind filter row at the top of the grid, same order as zena. */
@@ -164,7 +165,6 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
   const [creator, setCreator] = useState<Creator>(null);
   const [creatorSaving, setCreatorSaving] = useState(false);
   const [dressingOutfitId, setDressingOutfitId] = useState<string | null>(null);
-  const [upgradePlan, setUpgradePlan] = useState<RequiredPlan | null>(null);
 
   // ─── Load data ───────────────────────────────────────────────────────────────
 
@@ -192,7 +192,11 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
   // ─── Derived ─────────────────────────────────────────────────────────────────
 
   const availableTags = useMemo(() => profile?.availableTags ?? [], [profile?.availableTags]);
-  const isVip = profile?.plan === 'vip';
+  // Permissions and prices come from the tarifario, never from the plan's name.
+  const { isAllowed } = usePlanAccess();
+  const { cost } = usePricing();
+  const agendaAllowed = isAllowed('autoAssign');
+  const tryOnCost = cost('combineOutfit');
   const savedSeason = (profile as { colorimetryProfile?: { season?: string } | null } | null)?.colorimetryProfile
     ?.season;
   /** Colour season as the user reads it; null until the colour analysis is done. */
@@ -295,13 +299,13 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
 
   const requestSchedule = useCallback(
     (outfit: Outfit) => {
-      if (!isVip) {
-        setUpgradePlan('vip');
+      if (!agendaAllowed) {
+        requestUpgrade({ action: 'autoAssign' });
         return;
       }
       openSheet('schedule', outfit);
     },
-    [isVip, openSheet],
+    [agendaAllowed, openSheet],
   );
 
   const requestDelete = useCallback(
@@ -415,14 +419,14 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
         title: t('styles.tryOnConfirmTitle'),
         message: `${outfit.kind === 'outfit' ? t('styles.tryOnConfirmOutfit') : t('styles.tryOnConfirmDesign')} ${t(
           'styles.tryOnCost',
-          { count: TRY_ON_GEM_COST },
+          { count: tryOnCost },
         )}`,
         confirmLabel: t('styles.tryOnAvatarAction'),
-        gemCost: TRY_ON_GEM_COST,
+        gemCost: tryOnCost,
         onConfirm: () => handleTryOn(outfit),
       });
     },
-    [handleTryOn, profile?.avatarImage, profile?.bodyImage, t],
+    [handleTryOn, profile?.avatarImage, profile?.bodyImage, t, tryOnCost],
   );
 
   // ─── Creation handlers ───────────────────────────────────────────────────────
@@ -729,7 +733,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
               outfit={item}
               hasMissingItems={hasMissingItems(item)}
               isDressing={dressingOutfitId === item.id}
-              scheduleLocked={!isVip}
+              scheduleLocked={!agendaAllowed}
               onOpen={() => openSheet('detail', item)}
               onTags={() => openSheet('tags', item)}
               onTechSheet={() => openSheet('techSheet', item)}
@@ -791,7 +795,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
         avatarPrompt={avatarPrompt}
         onChangeAvatarPrompt={setAvatarPrompt}
         onSaveProfile={saveProfile}
-        onUpgrade={() => setUpgradePlan('vip')}
+        onUpgrade={() => requestUpgrade({ action: 'generateAvatar' })}
       />)
   );
 
@@ -799,7 +803,8 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
 
   const [scanMode, setScanMode] = useState<ScanMode | null>(null);
   const savedDrapes = useMemo(() => profile?.savedDrapeColors ?? [], [profile?.savedDrapeColors]);
-  const isPaid = profile?.plan === 'standard' || profile?.plan === 'vip';
+  const drapeAllowed = isAllowed('colorDrape');
+  const garmentAllowed = isAllowed('garmentCompatibility');
 
   /** zena caps the list at 20: past that the save is silently skipped. */
   const MAX_SAVED_DRAPES = 20;
@@ -827,7 +832,6 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
             profile={profile}
             closet={closetItems}
             onGoToCloset={onGoToCloset}
-            onUpgrade={setUpgradePlan}
           />
         </ColorimetrySection>
 
@@ -845,8 +849,8 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
           >
             <DrapePanel
               colors={savedDrapes}
-              locked={!isPaid}
-              onOpen={() => (isPaid ? setScanMode('drape') : setUpgradePlan('standard'))}
+              locked={!drapeAllowed}
+              onOpen={() => (drapeAllowed ? setScanMode('drape') : requestUpgrade({ action: 'colorDrape' }))}
               onDelete={handleDeleteDrape}
             />
           </ColorimetrySection>
@@ -859,8 +863,8 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
             defaultOpen={false}
           >
             <GarmentPanel
-              locked={!isVip}
-              onOpen={() => (isVip ? setScanMode('garment') : setUpgradePlan('vip'))}
+              locked={!garmentAllowed}
+              onOpen={() => (garmentAllowed ? setScanMode('garment') : requestUpgrade({ action: 'garmentCompatibility' }))}
             />
           </ColorimetrySection>
         </View>
@@ -871,7 +875,6 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
             profile={profile}
             onClose={() => setScanMode(null)}
             onSaveDrape={handleSaveDrape}
-            onUpgrade={setUpgradePlan}
           />
         )}
       </>)
@@ -1168,9 +1171,9 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
           onSchedule={
             selectedOutfit.kind === 'outfit' || selectedOutfit.kind === 'capsule'
               ? () => {
-                  if (!isVip) {
+                  if (!agendaAllowed) {
                     closeSheet();
-                    setUpgradePlan('vip');
+                    requestUpgrade({ action: 'autoAssign' });
                     return;
                   }
                   setActiveSheet('schedule');
@@ -1255,12 +1258,6 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
           }}
         />
       )}
-      <UpgradeModal
-        visible={upgradePlan !== null}
-        requiredPlan={upgradePlan ?? 'vip'}
-        onUpgrade={() => setUpgradePlan(null)}
-        onClose={() => setUpgradePlan(null)}
-      />
     </View>
   );
 }

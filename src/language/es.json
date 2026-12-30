@@ -94,8 +94,7 @@
     "showWeek": "Ver la semana",
     "hideWeek": "Contraer la semana",
     "autoAssign": "Auto-asignar",
-    "agendaInCenit": "Agenda en Cenit",
-    "agendaLockedLine": "Tu Agenda está en Cenit",
+    "agendaLockedLine": "Tu Agenda está en {{plan}}",
     "noPlanYet": "Sin plan todavía",
     "change": "Cambiar",
     "seeHow": "Ver cómo",
@@ -122,7 +121,9 @@
     "shortcut_friends": "Amigos",
     "shortcut_messages": "Mensajes",
     "shortcutsLimit": "Puedes tener hasta {{max}} atajos.",
-    "shortcutsSaveError": "No pudimos guardar tus atajos. Inténtalo de nuevo."
+    "shortcutsSaveError": "No pudimos guardar tus atajos. Inténtalo de nuevo.",
+    "agendaInPlan": "Agenda en {{plan}}",
+    "agendaLockedLineNoPlan": "Tu Agenda está en un plan superior"
   },
   "menu": {
     "home": "Inicio",
@@ -333,7 +334,8 @@
     "ingestFailedBanner": "No pudimos preparar tus prendas",
     "ingestPartialBanner": "Se prepararon {{ready}} de {{total}} prendas",
     "ingestApproveError": "No se pudieron añadir las prendas. Intenta de nuevo.",
-    "regeneratingShort": "Generando..."
+    "regeneratingShort": "Generando...",
+    "gemCostNoticeFree": "Por ahora guardar prendas es gratis: no se descuentan gemas."
   },
   "profile": {
     "title": "Perfil",
@@ -546,7 +548,7 @@
     "askStylistDraft": "Hola, necesito un atuendo para el {{date}}.",
     "lockedTitle": "Agenda Bloqueada",
     "lockedDesc": "Planifica tus atuendos y organiza tu semana con el poder del plan {{plan}}.",
-    "lockedCta": "Desbloquear Plan Cenit",
+    "lockedCta": "Desbloquear Plan {{plan}}",
     "autoAssign": "Auto-asignar",
     "autoAssignIntro": "La IA elige uno de tus atuendos guardados para cada día, según el clima y tus planes.",
     "autoAssignStart": "Fecha de inicio",
@@ -575,7 +577,9 @@
     "autoAssignConfirm": "Agendar {{count}} looks",
     "autoAssignInsufficient": "No te alcanzan las gemas para estos días.",
     "autoAssignError": "No pudimos armar la propuesta. Inténtalo de nuevo.",
-    "autoAssignDone": "Agendamos {{count}} looks en tu calendario."
+    "autoAssignDone": "Agendamos {{count}} looks en tu calendario.",
+    "lockedDescNoPlan": "Planifica tus atuendos y organiza tu semana con un plan superior.",
+    "lockedCtaNoPlan": "Ver planes"
   },
   "styles": {
     "tabPromptFull": "Cómo visto",
@@ -1712,7 +1716,8 @@
     "action_nails": "Uñas",
     "action_autoAssign": "Auto-asignar atuendos",
     "action_chat": "Mensaje a la estilista",
-    "action_chatVisionary": "Modo Visionario"
+    "action_chatVisionary": "Modo Visionario",
+    "free": "Gratis"
   },
   "update": {
     "optionalTitle": "Hay una nueva versión",

@@ -29,6 +29,3 @@ export function fetchMarketplace(): Promise<MarketplaceItem[]> {
   return apiGet<MarketplaceItem[]>('/second-life/marketplace');
 }
 
-export function toggleMarketplaceFavorite(itemId: string): Promise<{ success: true }> {
-  return apiPost<{ success: true }>('/second-life/favorite', { itemId });
-}
