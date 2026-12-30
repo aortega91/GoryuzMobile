@@ -27,12 +27,6 @@ export function newChatId(): string {
   });
 }
 
-/** zena GEM_COSTS defaults — what the middleware charges per call. */
-export const STYLIST_CHAT_GEM_COST = 1;
-/** Modo Visionario: its own action (`chatVisionary`), with its price and plan permission. */
-export const VISIONARY_CHAT_GEM_COST = 10;
-export const COMBINE_OUTFIT_GEM_COST = 10;
-
 interface StylistContext {
   closet: ClothingItem[];
   savedOutfits: Outfit[];

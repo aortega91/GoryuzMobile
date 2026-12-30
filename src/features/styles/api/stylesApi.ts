@@ -133,13 +133,3 @@ export async function deleteOutfit(id: string): Promise<void> {
   await apiDelete(`/outfits/${id}`);
 }
 
-/**
- * @deprecated zena never shipped `/outfits/suggest`. Only the dormant Discover
- * module still imports this; the AI suggestions come from the stylist chat (/gemini/chat).
- */
-export async function suggestOutfit(params: {
-  prompt: string;
-  closetItemIds: string[];
-}): Promise<{ itemIds: string[]; name: string }> {
-  return apiPost<{ itemIds: string[]; name: string }>('/outfits/suggest', params);
-}
