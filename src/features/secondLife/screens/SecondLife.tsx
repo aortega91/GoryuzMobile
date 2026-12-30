@@ -47,7 +47,6 @@ import {
   returnToCloset,
   finalizeSecondLifeItem,
   fetchMarketplace,
-  toggleMarketplaceFavorite,
 } from '../api/secondLifeApi';
 import { SecondLifeItem, MarketplaceItem, SecondLifeStatus } from '../types';
 
@@ -292,13 +291,12 @@ function SecondLife() {
 
   const handleToggleFavorite = useCallback(async (itemId: string) => {
     const wasLiked = likedIds.has(itemId);
-    setLikedIds(prev => {
-      const next = new Set(prev);
-      if (wasLiked) { next.delete(itemId); } else { next.add(itemId); }
-      return next;
-    });
+    const nextLiked = new Set(likedIds);
+    if (wasLiked) { nextLiked.delete(itemId); } else { nextLiked.add(itemId); }
+    setLikedIds(nextLiked);
     try {
-      await toggleMarketplaceFavorite(itemId);
+      // zena stores favorites on the profile: POST /profile with the whole list.
+      await updateProfile({ marketplaceFavorites: [...nextLiked] });
       if (!wasLiked) { toast.success(t('secondLife.toastFavorited')); }
     } catch (err) {
       setLikedIds(prev => {
