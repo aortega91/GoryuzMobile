@@ -22,6 +22,7 @@ import {
   CameraIcon, ClockIcon, CloseIcon, GemIcon, ImageIcon, PlusIcon, SparklesIcon,
 } from '@assets/icons';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { gemLabel, usePricing } from '@utilities/pricing';
 import { identifyItems } from '../api/aiApi';
 import {
   createIngestJob,
@@ -32,7 +33,6 @@ import {
   uploadIngestPhoto,
 } from '../api/closetIngestApi';
 
-const COST_PER_ITEM = 3; // charged per approved garment by /closet/ingest/:id/approve
 
 /**
  * Photos are downscaled at pick time, like zena's `compressImageFile` default
@@ -100,6 +100,9 @@ function AddItemSheet({
   const theme = useCollectionTheme();
   const tokens = theme.collection;
   const { t } = useTranslation();
+  // Prices come from the tarifario (/pricing), never from constants.
+  const pricing = usePricing();
+  const costPerItem = pricing.cost('addItem');
   const { width } = useWindowDimensions();
   const tileSize = (width - SHEET_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
 
@@ -122,7 +125,7 @@ function AddItemSheet({
   const room = MAX_INGEST_PHOTOS - photos.length;
 
   const totalItems = analyzed.reduce((sum, photo) => sum + photo.items.length, 0);
-  const gemCost = totalItems * COST_PER_ITEM;
+  const gemCost = totalItems * costPerItem;
   const missingGems = Math.max(0, gemCost - gemCount);
 
   /** The job just created, to show its progress without leaving the sheet. */
@@ -350,7 +353,7 @@ function AddItemSheet({
       >
         <GemIcon size={14} color={tokens.noticeText} />
         <Text style={[styles.noticeText, { color: tokens.noticeText }]}>
-          {t('collection.gemCostNotice', { cost: COST_PER_ITEM })}
+          {costPerItem === 0 ? t('collection.gemCostNoticeFree') : t('collection.gemCostNotice', { cost: costPerItem })}
         </Text>
       </View>
     </>
@@ -395,7 +398,7 @@ function AddItemSheet({
         </Text>
         <View style={[styles.costBadge, { backgroundColor: tokens.gemBadgeBackground, borderColor: tokens.gemBadgeBorder }]}>
           <GemIcon size={14} color={tokens.gemBadgeText} />
-          <Text style={[styles.costValue, { color: tokens.gemBadgeText }]}>{gemCost}</Text>
+          <Text style={[styles.costValue, { color: tokens.gemBadgeText }]}>{gemLabel(gemCost, t)}</Text>
         </View>
       </View>
 

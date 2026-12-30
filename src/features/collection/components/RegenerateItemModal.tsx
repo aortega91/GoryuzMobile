@@ -17,10 +17,10 @@ import { AppDispatch } from '@utilities/store';
 import { loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
 import toast from '@utilities/toast';
+import { usePricing } from '@utilities/pricing';
 import { regenerateItem } from '../api/aiApi';
 import { ClothingItem } from '../types';
 
-const REGENERATE_COST = 3;
 
 type Stage = 'confirm' | 'generating' | 'preview' | 'error';
 
@@ -38,12 +38,15 @@ function RegenerateItemModal({
   const theme = useCollectionTheme();
   const tokens = theme.collection;
   const { t } = useTranslation();
+  // Prices come from the tarifario (/pricing), never from constants.
+  const pricing = usePricing();
+  const regenerateCost = pricing.cost('regenerateItem');
   const dispatch = useDispatch<AppDispatch>();
 
   const [stage, setStage] = useState<Stage>('confirm');
   const [newImage, setNewImage] = useState<string | null>(null);
 
-  const canAfford = gemCount >= REGENERATE_COST;
+  const canAfford = gemCount >= regenerateCost;
 
   const handleRegenerate = useCallback(async () => {
     setStage('generating');
@@ -93,7 +96,7 @@ function RegenerateItemModal({
       >
         <GemIcon size={14} color={tokens.noticeText} />
         <Text style={[styles.noticeText, { color: tokens.noticeText }]}>
-          {t('collection.regenerateCostNotice', { cost: REGENERATE_COST })}
+          {t('collection.regenerateCostNotice', { cost: regenerateCost })}
         </Text>
       </View>
 
@@ -127,7 +130,7 @@ function RegenerateItemModal({
           <View style={styles.gemCost}>
             <GemIcon size={12} color={tokens.buttonPrimaryText} />
             <Text style={[styles.gemCostText, { color: tokens.buttonPrimaryText }]}>
-              -{REGENERATE_COST}G
+              -{regenerateCost}G
             </Text>
           </View>
           <Text style={[styles.btnText, { color: tokens.buttonPrimaryText }]}>

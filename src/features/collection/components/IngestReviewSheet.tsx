@@ -22,6 +22,7 @@ import {
   AlertCircleIcon, CheckIcon, GemIcon, SparklesIcon,
 } from '@assets/icons';
 import { isHandledByBridge } from '@utilities/outOfGems';
+import { usePricing } from '@utilities/pricing';
 import {
   approveIngestItems,
   fetchIngestJob,
@@ -32,7 +33,6 @@ import {
   retryIngestJob,
 } from '../api/closetIngestApi';
 
-const COST_PER_ITEM = 3; // charged per approved garment by /closet/ingest/:id/approve
 
 /** Polled while the worker is still cutting out (zena: 5s). */
 const POLL_INTERVAL_MS = 5000;
@@ -64,6 +64,9 @@ function IngestReviewSheet({
   const theme = useCollectionTheme();
   const tokens = theme.collection;
   const { t } = useTranslation();
+  // Prices come from the tarifario (/pricing), never from constants.
+  const pricing = usePricing();
+  const costPerItem = pricing.cost('addItem');
   const { width } = useWindowDimensions();
   const tileSize = (width - SHEET_PADDING * 2 - GRID_GAP) / 2;
 
@@ -122,7 +125,7 @@ function IngestReviewSheet({
   const hasReadyItems = items.some(item => item.status === 'ready');
   /** Really still processing, not stuck for half an hour. */
   const isWorking = !!job && job.status === 'processing' && !isJobStalled(job);
-  const gemCost = selected.size * COST_PER_ITEM;
+  const gemCost = selected.size * costPerItem;
   const isBusy = isApproving || isRetrying || regeneratingId !== null;
 
   const toggleItem = (itemId: string) => {
@@ -428,7 +431,7 @@ function IngestReviewSheet({
                   <View style={styles.gemCost}>
                     <GemIcon size={12} color={tokens.buttonPrimaryText} />
                     <Text style={[styles.gemCostText, { color: tokens.buttonPrimaryText }]}>
-                      -{gemCost}G
+                      {gemCost === 0 ? t('gems.free') : `-${gemCost}G`}
                     </Text>
                   </View>
                 )}
