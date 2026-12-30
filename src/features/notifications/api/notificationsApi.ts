@@ -19,9 +19,16 @@ import { apiGet, apiPut, apiDelete } from '@api/client';
 
 /** Push categories the worker can record. Mirrors zena's `PushKind`. */
 export type NotificationKind =
-  | 'gems'
   | 'chat_message'
   | 'closet_ready'
+  | 'closet_failed'
+  | 'friend_request'
+  | 'friend_accepted'
+  | 'onboarding_reward'
+  /** Monthly gems renewed (replaced the old `gems`; data.amount). */
+  | 'gems_renewed'
+  /** Old bell rows only. */
+  | 'gems'
   | 'custom'
   /** Admins only: a new or returning error in the backoffice "Errores" module. */
   | 'app_error'
