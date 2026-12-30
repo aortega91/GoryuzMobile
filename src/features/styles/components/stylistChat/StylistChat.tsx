@@ -24,7 +24,9 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import Touchable from '@components/Touchable';
 import AuthedImage from '@components/AuthedImage';
-import UpgradeModal, { RequiredPlan, requiredPlanFromError } from '@components/UpgradeModal';
+import { isHandledByBridge, outOfGemsDetailOf } from '@utilities/outOfGems';
+import { isPlanRestrictedError, requestUpgrade } from '@utilities/planRestricted';
+import { usePricing } from '@utilities/pricing';
 import { ApiError } from '@api/client';
 import {
   ArrowLeftIcon,
@@ -49,9 +51,6 @@ import { ClothingItem } from '@features/collection/types';
 import { addOutfit, closeStylistChat, loadOutfits } from '../../stylesSlice';
 import { asDataUrl, combineOutfit, generateOutfitName } from '../../api/stylesGenerateApi';
 import {
-  COMBINE_OUTFIT_GEM_COST,
-  STYLIST_CHAT_GEM_COST,
-  VISIONARY_CHAT_GEM_COST,
   StylistChatMessage,
   StylistChatSession,
   newChatId,
@@ -112,11 +111,13 @@ function StylistChat({ onGetGems }: Props) {
   const aiName = profile?.aiName || 'GORYUZ';
   const openedVisionary = useSelector((state: RootState) => state.styles?.stylistChatVisionary ?? false);
   const autoSend = useSelector((state: RootState) => state.styles?.stylistChatAutoSend ?? false);
-  const { isAllowed, requiredPlan } = usePlanAccess();
+  const { isAllowed } = usePlanAccess();
+  const { cost } = usePricing();
+  const combineCost = cost('combineOutfit');
   const visionaryAllowed = isAllowed('chatVisionary');
   // Modo Visionario is chosen per message (zena), never implied by the plan.
   const [visionary, setVisionary] = useState(openedVisionary);
-  const messageCost = visionary ? VISIONARY_CHAT_GEM_COST : STYLIST_CHAT_GEM_COST;
+  const messageCost = cost(visionary ? 'chatVisionary' : 'chat');
   // zena only greets on the advanced model; on the basic one the chat opens empty.
   const welcome = openedVisionary ? t('styles.stylistChat.welcome', { name: aiName }) : null;
 
@@ -133,7 +134,6 @@ function StylistChat({ onGetGems }: Props) {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [upgradePlan, setUpgradePlan] = useState<RequiredPlan | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
   // The stylist needs the closet and saved looks; Agenda may open it before Styles loaded them.
@@ -177,7 +177,7 @@ function StylistChat({ onGetGems }: Props) {
 
   const toggleVisionary = () => {
     if (!visionaryAllowed) {
-      setUpgradePlan(requiredPlan('chatVisionary'));
+      requestUpgrade({ action: 'chatVisionary' });
       return;
     }
     setVisionary(v => !v);
@@ -232,16 +232,14 @@ function StylistChat({ onGetGems }: Props) {
         appendMessage({
           id: newChatId(),
           role: 'model',
-          text: t('styles.stylistChat.outOfGems', { gems: messageCost }),
+          text: t('styles.stylistChat.outOfGems', { gems: outOfGemsDetailOf(err.body).cost ?? messageCost }),
           excluded: true,
           outOfGems: true,
         });
         return;
       }
-      const plan = requiredPlanFromError(err);
-      if (plan) {
-        // The upgrade modal says it all; no raw error under it.
-        setUpgradePlan(plan);
+      if (isPlanRestrictedError(err)) {
+        // The upgrade invitation (403 bridge) says it all; no raw error under it.
         return;
       }
       appendMessage({ id: newChatId(), role: 'model', text: t('styles.stylistChat.error'), excluded: true });
@@ -272,13 +270,12 @@ function StylistChat({ onGetGems }: Props) {
     setGeneratingFor(message.id);
     try {
       const b64 = await combineOutfit({ items, avatarImage: profile.avatarImage });
-      setGemsSpent(n => n + COMBINE_OUTFIT_GEM_COST);
+      setGemsSpent(n => n + combineCost);
       dispatch(loadProfile());
       updateMessage(message.id, { generatedImage: asDataUrl(b64) });
     } catch (err) {
-      const plan = requiredPlanFromError(err);
-      if (plan) setUpgradePlan(plan);
-      else toast.error(t('styles.stylistChat.generateError'));
+      // 402 / 403: a global modal already said it.
+      if (!isHandledByBridge(err)) toast.error(t('styles.stylistChat.generateError'));
     } finally {
       setGeneratingFor(null);
     }
@@ -401,7 +398,7 @@ function StylistChat({ onGetGems }: Props) {
               <>
                 <SparklesIcon size={14} color={s.chatGenerateText} />
                 <Text style={[styles.actionText, { color: s.chatGenerateText }]}>
-                  {t('styles.stylistChat.generateLook', { cost: COMBINE_OUTFIT_GEM_COST })}
+                  {t('styles.stylistChat.generateLook', { cost: combineCost })}
                 </Text>
               </>
             )}
@@ -554,7 +551,7 @@ function StylistChat({ onGetGems }: Props) {
                 { borderColor: s.chatSaveBorder },
                 visionary && { backgroundColor: s.chatGenerateBackground, borderColor: s.chatGenerateBackground },
               ]}
-              accessibilityLabel={t('styles.stylistChat.visionaryA11y', { cost: VISIONARY_CHAT_GEM_COST })}
+              accessibilityLabel={t('styles.stylistChat.visionaryA11y', { cost: cost('chatVisionary') })}
               accessibilityState={{ selected: visionary }}
             >
               {!visionaryAllowed && <LockIcon size={11} color={s.chatGemBarText} strokeWidth={2.6} />}
@@ -651,12 +648,6 @@ function StylistChat({ onGetGems }: Props) {
         <ClosetPickerSheet closet={closet} onClose={() => setPickerOpen(false)} onConfirm={handleItemsPicked} />
       )}
       {infoOpen && <StylistChatInfoSheet aiName={aiName} onClose={() => setInfoOpen(false)} />}
-      <UpgradeModal
-        visible={upgradePlan !== null}
-        requiredPlan={upgradePlan ?? 'vip'}
-        onUpgrade={() => setUpgradePlan(null)}
-        onClose={() => setUpgradePlan(null)}
-      />
     </Modal>
   );
 }
