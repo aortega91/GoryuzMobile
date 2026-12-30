@@ -94,8 +94,7 @@
     "showWeek": "Show the week",
     "hideWeek": "Collapse the week",
     "autoAssign": "Auto-assign",
-    "agendaInCenit": "Agenda in Cenit",
-    "agendaLockedLine": "Your Agenda is in Cenit",
+    "agendaLockedLine": "Your Agenda is in {{plan}}",
     "noPlanYet": "No plan yet",
     "change": "Change",
     "seeHow": "See how",
@@ -122,7 +121,9 @@
     "shortcut_friends": "Friends",
     "shortcut_messages": "Messages",
     "shortcutsLimit": "You can have up to {{max}} shortcuts.",
-    "shortcutsSaveError": "We couldn't save your shortcuts. Try again."
+    "shortcutsSaveError": "We couldn't save your shortcuts. Try again.",
+    "agendaInPlan": "Agenda in {{plan}}",
+    "agendaLockedLineNoPlan": "Your Agenda is in a higher plan"
   },
   "menu": {
     "home": "Home",
@@ -333,7 +334,8 @@
     "ingestFailedBanner": "We could not prepare your pieces",
     "ingestPartialBanner": "{{ready}} of {{total}} pieces are ready",
     "ingestApproveError": "The pieces could not be added. Please try again.",
-    "regeneratingShort": "Generating..."
+    "regeneratingShort": "Generating...",
+    "gemCostNoticeFree": "Saving pieces is free for now: no gems are deducted."
   },
   "profile": {
     "title": "Profile",
@@ -546,7 +548,7 @@
     "askStylistDraft": "Hi, I need an outfit for {{date}}.",
     "lockedTitle": "Calendar Locked",
     "lockedDesc": "Plan your outfits and organize your week with the power of the {{plan}} plan.",
-    "lockedCta": "Unlock in Cenit Plan",
+    "lockedCta": "Unlock in {{plan}} Plan",
     "autoAssign": "Auto-assign",
     "autoAssignIntro": "The AI picks one of your saved outfits for each day, based on the weather and your plans.",
     "autoAssignStart": "Start date",
@@ -575,7 +577,9 @@
     "autoAssignConfirm": "Schedule {{count}} looks",
     "autoAssignInsufficient": "You don't have enough gems for these days.",
     "autoAssignError": "We couldn't build the proposal. Please try again.",
-    "autoAssignDone": "We scheduled {{count}} looks in your calendar."
+    "autoAssignDone": "We scheduled {{count}} looks in your calendar.",
+    "lockedDescNoPlan": "Plan your outfits and organize your week with a higher plan.",
+    "lockedCtaNoPlan": "See plans"
   },
   "styles": {
     "tabPromptFull": "How I dress",
@@ -1712,7 +1716,8 @@
     "action_nails": "Nails",
     "action_autoAssign": "Auto-assign outfits",
     "action_chat": "Message to the stylist",
-    "action_chatVisionary": "Visionary mode"
+    "action_chatVisionary": "Visionary mode",
+    "free": "Free"
   },
   "update": {
     "optionalTitle": "A new version is available",

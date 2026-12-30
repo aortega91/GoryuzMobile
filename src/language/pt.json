@@ -94,8 +94,7 @@
     "showWeek": "Ver a semana",
     "hideWeek": "Recolher a semana",
     "autoAssign": "Atribuir com IA",
-    "agendaInCenit": "Agenda no Cenit",
-    "agendaLockedLine": "Sua Agenda está no Cenit",
+    "agendaLockedLine": "Sua Agenda está no {{plan}}",
     "noPlanYet": "Sem plano ainda",
     "change": "Mudar",
     "seeHow": "Ver como",
@@ -122,7 +121,9 @@
     "shortcut_friends": "Amigos",
     "shortcut_messages": "Mensagens",
     "shortcutsLimit": "Você pode ter até {{max}} atalhos.",
-    "shortcutsSaveError": "Não conseguimos salvar seus atalhos. Tente de novo."
+    "shortcutsSaveError": "Não conseguimos salvar seus atalhos. Tente de novo.",
+    "agendaInPlan": "Agenda no {{plan}}",
+    "agendaLockedLineNoPlan": "Sua Agenda está em um plano superior"
   },
   "menu": {
     "home": "Início",
@@ -333,7 +334,8 @@
     "ingestFailedBanner": "Não conseguimos preparar suas peças",
     "ingestPartialBanner": "{{ready}} de {{total}} peças ficaram prontas",
     "ingestApproveError": "Não foi possível adicionar as peças. Tente novamente.",
-    "regeneratingShort": "Gerando..."
+    "regeneratingShort": "Gerando...",
+    "gemCostNoticeFree": "Por enquanto salvar peças é grátis: nenhuma gema é descontada."
   },
   "profile": {
     "title": "Perfil",
@@ -546,7 +548,7 @@
     "askStylistDraft": "Olá, preciso de um look para {{date}}.",
     "lockedTitle": "Calendário Bloqueado",
     "lockedDesc": "Planeje seus looks e organize sua semana com o poder do plano {{plan}}.",
-    "lockedCta": "Desbloquear no Plano Cenit",
+    "lockedCta": "Desbloquear no Plano {{plan}}",
     "autoAssign": "Auto-atribuir",
     "autoAssignIntro": "A IA escolhe um dos seus looks salvos para cada dia, de acordo com o clima e seus planos.",
     "autoAssignStart": "Data de início",
@@ -575,7 +577,9 @@
     "autoAssignConfirm": "Agendar {{count}} looks",
     "autoAssignInsufficient": "Suas gemas não são suficientes para esses dias.",
     "autoAssignError": "Não conseguimos montar a proposta. Tente novamente.",
-    "autoAssignDone": "Agendamos {{count}} looks no seu calendário."
+    "autoAssignDone": "Agendamos {{count}} looks no seu calendário.",
+    "lockedDescNoPlan": "Planeje seus looks e organize sua semana com um plano superior.",
+    "lockedCtaNoPlan": "Ver planos"
   },
   "styles": {
     "tabPromptFull": "Como me visto",
@@ -1712,7 +1716,8 @@
     "action_nails": "Unhas",
     "action_autoAssign": "Atribuir looks automaticamente",
     "action_chat": "Mensagem à stylist",
-    "action_chatVisionary": "Modo Visionário"
+    "action_chatVisionary": "Modo Visionário",
+    "free": "Grátis"
   },
   "update": {
     "optionalTitle": "Há uma nova versão",
