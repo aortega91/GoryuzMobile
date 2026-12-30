@@ -13,44 +13,28 @@ import { CrownIcon, SparklesIcon, ArrowRightIcon } from '@assets/icons';
 import useCommonTheme from '@hooks/useCommonTheme';
 import useActiveThemePalette from '@hooks/useActiveThemePalette';
 import { withAlpha } from '@theme/palettes';
-import { ApiError } from '@api/client';
+import { PaidPlanId, usePricing } from '@utilities/pricing';
 
 /** Same ids as zena's `SubscriptionPlan` and the server's `requiredPlan`. */
-export type RequiredPlan = 'standard' | 'vip';
-
-/**
- * The plan to invite to when a request was refused for the user's plan (403),
- * or null for any other error. zena's middleware answers
- * `{ code: 'plan_restricted', requiredPlan }`; a 403 that names no plan
- * falls back to VIP.
- */
-export function requiredPlanFromError(err: unknown): RequiredPlan | null {
-  if (!(err instanceof ApiError) || err.status !== 403) return null;
-  const body = err.body as { code?: string; requiredPlan?: string | null } | undefined;
-  if (body?.code === 'plan_restricted' && body.requiredPlan && body.requiredPlan !== 'vip') {
-    return 'standard';
-  }
-  return 'vip';
-}
+export type RequiredPlan = PaidPlanId;
 
 interface Props {
   visible: boolean;
-  requiredPlan: RequiredPlan;
+  /** Cheapest plan that includes the action; null when none does (or unknown). */
+  requiredPlan: string | null;
   onUpgrade: () => void;
   onClose: () => void;
 }
-
-// zena's UpgradeModal `planConfig`.
-const PLAN_NAMES: Record<RequiredPlan, string> = {
-  standard: 'GORYUZ Glow',
-  vip: 'GORYUZ Cenit',
-};
 
 function UpgradeModal({ visible, requiredPlan, onUpgrade, onClose }: Props) {
   const { t } = useTranslation();
   const theme = useCommonTheme();
   const palette = useActiveThemePalette();
   const c = theme.common;
+  // The plan's visible name comes from the tarifario (backoffice), never from
+  // the app: until it is known the line is left out rather than guessed.
+  const { planName } = usePricing();
+  const name = planName(requiredPlan);
 
   // The reference fixes these to a semantic emerald/rose per tier — not
   // brand-accent-tied, so they stay put no matter which of the 4 themes is
@@ -115,12 +99,12 @@ function UpgradeModal({ visible, requiredPlan, onUpgrade, onClose }: Props) {
               {t('upgrade.lockedDesc')}
             </Text>
 
-            <Text style={[styles.planLine, { color: theme.dark ? '#D1D5DB' : '#374151' }]}>
-              {t('upgrade.availableOn')}{' '}
-              <Text style={[styles.planName, { color: planNameColor }]}>
-                {PLAN_NAMES[requiredPlan]}
+            {name && (
+              <Text style={[styles.planLine, { color: theme.dark ? '#D1D5DB' : '#374151' }]}>
+                {t('upgrade.availableOn')}{' '}
+                <Text style={[styles.planName, { color: planNameColor }]}>{name}</Text>
               </Text>
-            </Text>
+            )}
 
             {/* Upgrade CTA — not on Android, where the app can't sell plans (purchases.ts) */}
             {purchasesEnabled && (
