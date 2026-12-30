@@ -23,6 +23,7 @@ import { logError } from '@utilities/crashlytics';
 import { AppDispatch } from '@utilities/store';
 import { isHandledByBridge } from '@utilities/outOfGems';
 import { reportHandled } from '@utilities/errorReport';
+import { usePricing } from '@utilities/pricing';
 import { asDataUrl, completeMix, mixLook, toBase64Image } from '../api/stylesGenerateApi';
 import { addOutfit } from '../stylesSlice';
 import { Outfit, OutfitKind } from '../types';
@@ -45,9 +46,6 @@ const SLOTS: { kind: SlotKind; labelKey: string }[] = [
   { kind: 'nails', labelKey: 'styles.kindNails' },
 ];
 
-/** zena GEM_COSTS defaults. */
-const MIX_GEM_COST = 20;
-const COMPLETE_MIX_GEM_COST = 5;
 
 /**
  * "Mezclar creaciones" — one saved creation per style slot, rendered together
@@ -55,6 +53,10 @@ const COMPLETE_MIX_GEM_COST = 5;
  */
 function MixCreator({ outfits, profile, onClose, onSaved, onGoToAvatar }: Props) {
   const { t } = useTranslation();
+  // Prices come from the tarifario (/pricing), never from constants.
+  const pricing = usePricing();
+  const completeMixCost = pricing.cost('completeMix');
+  const mixCost = pricing.cost('mixLook');
   const { styles: s } = useStylesTheme();
   const dispatch = useDispatch<AppDispatch>();
 
@@ -292,7 +294,7 @@ function MixCreator({ outfits, profile, onClose, onSaved, onGoToAvatar }: Props)
                 {isAdvising ? <ActivityIndicator size="small" color={s.buttonSecondaryText} /> : <Wand2Icon size={16} color={s.buttonSecondaryText} />}
                 <Text style={[styles.btnText, { color: s.buttonSecondaryText }]}>{t('styles.mixAutocomplete')}</Text>
                 <GemIcon size={12} color={s.buttonSecondaryText} />
-                <Text style={[styles.btnText, { color: s.buttonSecondaryText }]}>{COMPLETE_MIX_GEM_COST}</Text>
+                <Text style={[styles.btnText, { color: s.buttonSecondaryText }]}>{completeMixCost}</Text>
               </Touchable>
               {result ? (
                 <Touchable
@@ -318,7 +320,7 @@ function MixCreator({ outfits, profile, onClose, onSaved, onGoToAvatar }: Props)
                   <SparklesIcon size={16} color={s.toneOnColor} />
                   <Text style={[styles.btnText, { color: s.toneOnColor }]}>{t('styles.mixGenerate')}</Text>
                   <GemIcon size={12} color={s.toneOnColor} />
-                  <Text style={[styles.btnText, { color: s.toneOnColor }]}>{MIX_GEM_COST}</Text>
+                  <Text style={[styles.btnText, { color: s.toneOnColor }]}>{mixCost}</Text>
                 </Touchable>
               )}
             </View>
