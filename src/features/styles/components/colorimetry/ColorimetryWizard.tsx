@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import Touchable from '@components/Touchable';
 import useStylesTheme from '@hooks/useStylesTheme';
 import { AlertTriangleIcon, ArrowLeftIcon, CameraIcon, PaletteIcon, SparklesIcon } from '@assets/icons';
-import { requiredPlanFromError, RequiredPlan } from '@components/UpgradeModal';
 import { ClothingItem } from '@features/collection/types';
 import { UserProfile } from '@features/home/api/profileApi';
 import { loadProfile, updateProfileLocally } from '@features/home/profileSlice';
@@ -30,8 +29,6 @@ interface Props {
   profile: UserProfile | null;
   closet: ClothingItem[];
   onGoToCloset?: () => void;
-  /** A plan restriction (403 `plan_restricted`) opens the upgrade modal for the plan the server names. */
-  onUpgrade: (plan: RequiredPlan) => void;
 }
 
 type Step = 'welcome' | 'questions' | 'camera' | 'analyzing' | 'results';
@@ -46,7 +43,7 @@ const WELCOME_STEPS = ['welcomeStep1', 'welcomeStep2', 'welcomeStep3'];
  * there is something to weigh against. The gem cost (5, server-side) is not
  * announced, like every other action of the module in zena.
  */
-function ColorimetryWizard({ profile, closet, onGoToCloset, onUpgrade }: Props) {
+function ColorimetryWizard({ profile, closet, onGoToCloset }: Props) {
   const { t } = useTranslation();
   const c = useStylesTheme().colorimetry;
   const dispatch = useDispatch<AppDispatch>();
@@ -103,9 +100,8 @@ function ColorimetryWizard({ profile, closet, onGoToCloset, onUpgrade }: Props) 
       setStep('results');
     } catch (err) {
       logError(err instanceof Error ? err : new Error(String(err)), 'colorimetry/analyze');
-      const requiredPlan = requiredPlanFromError(err);
-      if (requiredPlan) onUpgrade(requiredPlan);
-      // Out of gems (402): the modal already said it. Any other failure: zena's
+      // Out of gems (402) or not in the plan (403): a global modal already
+      // said it. Any other failure: zena's
       // message. Either way, back to the camera to retry.
       if (!isHandledByBridge(err)) setError(reportHandled(err, t('styles.colorimetry.analysisError'), 'colorimetry'));
       setStep('camera');
