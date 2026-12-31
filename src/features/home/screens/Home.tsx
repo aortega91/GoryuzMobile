@@ -62,6 +62,9 @@ import { loadCollection } from '@features/collection/collectionSlice';
 import { logError } from '@utilities/crashlytics';
 import { loadCircle } from '@features/circle/circleSlice';
 import Circle from '@features/circle/screens/Circle';
+import EarnGemsHost from '@features/ads/components/EarnGemsHost';
+import { requestEarnGems } from '@features/ads/earnGems';
+import useRewardedAds from '@features/ads/useRewardedAds';
 import { loadProfile } from '../profileSlice';
 import { MOCK_FEED_POSTS, MOCK_OWN_POSTS, MOCK_SAVED_POSTS } from '../mockFeedData';
 import { ActiveModule, FeedPost as FeedPostType, TRACKED_MODULES } from '../types';
@@ -329,6 +332,7 @@ function Home() {
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   const gemCount = profile?.tokens ?? 0;
+  const canEarnGems = useRewardedAds() !== null;
 
   // ─── Inicio: closet state + "first steps" onboarding ─────────────────────────
   const closetItemsCount = useSelector((state: RootState) => state.collection.items.length);
@@ -797,7 +801,7 @@ function Home() {
           showMenuDot={hasUnvisitedModules}
           avatarUrl={profile?.avatarUrl ?? user?.photoURL}
           gemCount={gemCount}
-          onGemPress={openPlans}
+          onGemPress={canEarnGems ? requestEarnGems : openPlans}
           location={location}
           onLocationPress={detectLocation}
           onAvatarPress={() => openProfile('account')}
@@ -980,6 +984,14 @@ function Home() {
       {/* "Te faltan gemas": any 402 from a paid action (bridge in @utilities/outOfGems) */}
       <OutOfGemsHost
         onGetGems={() => {
+          dispatch(closeStylistChat());
+          openPlans();
+        }}
+      />
+
+      {/* "Gana gemas" with rewarded ads, and the ads' startup (free plan only) */}
+      <EarnGemsHost
+        onViewPlan={() => {
           dispatch(closeStylistChat());
           openPlans();
         }}

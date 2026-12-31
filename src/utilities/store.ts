@@ -23,6 +23,7 @@ import stylesReducer from '@features/styles/stylesSlice';
 import notificationsReducer from '@features/notifications/notificationsSlice';
 import deepLinkReducer from '@features/notifications/deepLinkSlice';
 import circleReducer from '@features/circle/circleSlice';
+import adsReducer, { type AdsState } from '@features/ads/adsSlice';
 import onboardingReducer from './onboardingSlice';
 import appThemeReducer from './appThemeSlice';
 import locationReducer from './locationSlice';
@@ -71,6 +72,14 @@ const locationTransform = createTransform(
   { whitelist: ['location'] },
 );
 
+// Only the ad frequency limits persist: what the server said about this user
+// (plan, ads left) is asked again on every launch.
+const adsTransform = createTransform(
+  (state: AdsState) => ({ ...state, status: null }),
+  outbound => outbound,
+  { whitelist: ['ads'] },
+);
+
 /** Root persist config uses AsyncStorage for any non-sensitive slices */
 const rootPersistConfig = {
   key: 'root',
@@ -82,7 +91,7 @@ const rootPersistConfig = {
   // onboarding persists (not blacklisted) so each feature's welcome dialog only shows once
   // closetIngest persists so a dismissed failed-upload banner stays dismissed
   blacklist: ['session', 'profile', 'collection', 'schedule', 'styles', 'deepLink', 'circle'],
-  transforms: [locationTransform],
+  transforms: [locationTransform, adsTransform],
 };
 
 // ─── Root reducer ─────────────────────────────────────────────────────────────
@@ -100,6 +109,7 @@ const rootReducer = combineReducers({
   appTheme: appThemeReducer,
   location: locationReducer,
   circle: circleReducer,
+  ads: adsReducer,
 });
 
 const persistedReducer = persistReducer(rootPersistConfig, rootReducer);

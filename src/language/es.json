@@ -1726,5 +1726,26 @@
     "requiredBody": "Esta versión de GORYUZ ya no funciona. Actualiza la app para seguir usándola.",
     "cta": "Actualizar",
     "later": "Ahora no"
+  },
+  "ads": {
+    "cardTitle": "Gana {{gems}} gemas con un anuncio",
+    "remaining_one": "Te queda {{count}} anuncio",
+    "remaining_other": "Te quedan {{count}} anuncios",
+    "sheetTitle": "Gana gemas gratis",
+    "sheetBody": "Mira un anuncio hasta el final y te damos {{gems}} gemas. No caducan.",
+    "balance_one": "Tienes {{count}} gema",
+    "balance_other": "Tienes {{count}} gemas",
+    "watch": "Ver anuncio · +{{gems}} gemas",
+    "loading": "Cargando anuncio…",
+    "crediting": "Sumando tus gemas…",
+    "noneLeft": "Ya viste todos por ahora",
+    "nextAt": "Vuelve el {{time}}",
+    "credited": "¡Listo! +{{gems}} gemas",
+    "creditPending": "Tus {{gems}} gemas llegarán en unos minutos.",
+    "notFinished": "Hay que ver el anuncio completo para ganar las gemas.",
+    "unavailable": "No hay anuncios disponibles ahora. Prueba en un rato.",
+    "viewPlan": "Ver mi plan",
+    "privacyTitle": "Privacidad de los anuncios",
+    "privacyError": "No pudimos abrir las opciones de privacidad."
   }
 }

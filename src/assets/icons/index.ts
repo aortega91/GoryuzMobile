@@ -126,3 +126,4 @@ export { default as ScaleIcon } from './ScaleIcon';
 export { default as FileSignatureIcon } from './FileSignatureIcon';
 export { default as DownloadIcon } from './DownloadIcon';
 export { default as ImagePlusIcon } from './ImagePlusIcon';
+export { default as PlayCircleIcon } from './PlayCircleIcon';

@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import OutOfGemsModal from '@components/OutOfGemsModal';
+import { requestEarnGems } from '@features/ads/earnGems';
+import useRewardedAds from '@features/ads/useRewardedAds';
 import { OutOfGemsDetail, subscribeOutOfGems } from '@utilities/outOfGems';
+
+// iOS can't present a modal while this one is still fading out.
+const NEXT_MODAL_DELAY_MS = Platform.OS === 'ios' ? 400 : 0;
 
 interface Props {
   /** "Comprar gemas": Subscription (Recargas). */
@@ -15,6 +21,7 @@ interface Props {
  * is cleared on close.
  */
 function OutOfGemsHost({ onGetGems }: Props) {
+  const rewarded = useRewardedAds();
   const [visible, setVisible] = useState(false);
   const [detail, setDetail] = useState<OutOfGemsDetail | null>(null);
 
@@ -37,6 +44,11 @@ function OutOfGemsHost({ onGetGems }: Props) {
       visible={visible}
       detail={detail}
       onClose={close}
+      adGems={rewarded && rewarded.remaining > 0 ? rewarded.gems : null}
+      onEarnGems={() => {
+        close();
+        setTimeout(requestEarnGems, NEXT_MODAL_DELAY_MS);
+      }}
       onGetGems={() => {
         close();
         onGetGems();

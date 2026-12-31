@@ -32,6 +32,7 @@ import {
 } from '@assets/icons';
 import { AppDispatch, RootState } from '@utilities/store';
 import { logError } from '@utilities/crashlytics';
+import { adBreak } from '@features/ads/adsService';
 import toast from '@utilities/toast';
 import { purchasesEnabled } from '@utilities/purchases';
 import { loadProfile } from '@features/home/profileSlice';
@@ -356,7 +357,9 @@ function Schedule({ onAskStylist, onViewPlans, onGoToOutfits, initialIntent = nu
         date: dateKey,
         outfitId: outfit.id,
         weatherSnapshot: weatherSnapshotFor(dateKey),
-      }));
+      })).unwrap().then(() => adBreak()).catch(() => {
+        // Already logged by the slice.
+      });
       setPickingForDate(null);
     } else if (changingOutfitForEvent) {
       dispatch(removeEvent(changingOutfitForEvent.id));

@@ -18,6 +18,7 @@ import AuthedImage from '@components/AuthedImage';
 import SubmodulesCoachMark, { SubmoduleHintItem } from '@components/SubmodulesCoachMark';
 import useCommunityTheme from '@hooks/useCommunityTheme';
 import useRequest from '@hooks/useRequest';
+import { adBreak } from '@features/ads/adsService';
 import toast from '@utilities/toast';
 import { RootState } from '@utilities/store';
 import {
@@ -342,6 +343,7 @@ function Community({
     setPendingSent(prev => new Set(prev).add(targetUser.id));
     try {
       await sendRequest(targetUser.handle);
+      adBreak();
     } catch {
       setPendingSent(prev => { const s = new Set(prev); s.delete(targetUser.id); return s; });
     }
@@ -352,6 +354,7 @@ function Community({
       await respondToRequest(req.id, 'accept');
       refetchRequests();
       refetchFollowing();
+      adBreak();
     } catch {
       // silent
     }

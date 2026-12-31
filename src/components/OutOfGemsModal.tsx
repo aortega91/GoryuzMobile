@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import Touchable from '@components/Touchable';
 import useStylesTheme from '@hooks/useStylesTheme';
 import useCommonTheme from '@hooks/useCommonTheme';
-import { GemIcon } from '@assets/icons';
+import { GemIcon, PlayCircleIcon } from '@assets/icons';
 import { OutOfGemsDetail } from '@utilities/outOfGems';
 
 interface Props {
@@ -13,6 +13,9 @@ interface Props {
   /** From the 402: action (tarifario key), cost and balance. Any of them may be missing. */
   detail: OutOfGemsDetail | null;
   onGetGems: () => void;
+  /** Gems a rewarded ad pays; null when there is none to offer. */
+  adGems: number | null;
+  onEarnGems: () => void;
   onClose: () => void;
 }
 
@@ -21,7 +24,9 @@ interface Props {
  * bridge in `@utilities/outOfGems`. Names the action, its price and the
  * balance when the server sent them. Dismissed by the backdrop or "Ahora no".
  */
-function OutOfGemsModal({ visible, detail, onGetGems, onClose }: Props) {
+function OutOfGemsModal({
+  visible, detail, onGetGems, adGems, onEarnGems, onClose,
+}: Props) {
   const { t, i18n } = useTranslation();
   const { styles: s } = useStylesTheme();
   const c = useCommonTheme().common;
@@ -54,6 +59,17 @@ function OutOfGemsModal({ visible, detail, onGetGems, onClose }: Props) {
           <Touchable onPress={onGetGems} borderRadius={14} style={[styles.cta, { backgroundColor: s.chatSendBackground }]}>
             <Text style={[styles.ctaText, { color: s.chatSendIcon }]}>{t('gems.outOfGemsBuy')}</Text>
           </Touchable>
+          {adGems !== null && (
+            <Touchable
+              testID="outOfGems.watchAd"
+              onPress={onEarnGems}
+              borderRadius={14}
+              style={[styles.adCta, { borderColor: s.chatSendBackground }]}
+            >
+              <PlayCircleIcon size={18} color={s.chatSendBackground} />
+              <Text style={[styles.ctaText, { color: s.chatSendBackground }]}>{t('ads.watch', { gems: adGems })}</Text>
+            </Touchable>
+          )}
           <Touchable onPress={onClose} borderRadius={8} style={styles.dismiss}>
             <Text style={[styles.dismissText, { color: s.chatSubtitle }]}>{t('gems.outOfGemsLater')}</Text>
           </Touchable>
@@ -108,6 +124,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
+  },
+  adCta: {
+    alignSelf: 'stretch',
+    height: 50,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   ctaText: {
     fontSize: 15,

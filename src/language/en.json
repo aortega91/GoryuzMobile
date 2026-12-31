@@ -1726,5 +1726,26 @@
     "requiredBody": "This version of GORYUZ no longer works. Update the app to keep using it.",
     "cta": "Update",
     "later": "Not now"
+  },
+  "ads": {
+    "cardTitle": "Earn {{gems}} gems with an ad",
+    "remaining_one": "{{count}} ad left",
+    "remaining_other": "{{count}} ads left",
+    "sheetTitle": "Earn free gems",
+    "sheetBody": "Watch an ad to the end and get {{gems}} gems. They never expire.",
+    "balance_one": "You have {{count}} gem",
+    "balance_other": "You have {{count}} gems",
+    "watch": "Watch ad · +{{gems}} gems",
+    "loading": "Loading ad…",
+    "crediting": "Adding your gems…",
+    "noneLeft": "That's all for now",
+    "nextAt": "Come back {{time}}",
+    "credited": "Done! +{{gems}} gems",
+    "creditPending": "Your {{gems}} gems will arrive in a few minutes.",
+    "notFinished": "Watch the whole ad to earn the gems.",
+    "unavailable": "No ads available right now. Try again in a while.",
+    "viewPlan": "See my plan",
+    "privacyTitle": "Ad privacy",
+    "privacyError": "We couldn't open the privacy options."
   }
 }

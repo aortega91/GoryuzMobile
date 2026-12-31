@@ -47,6 +47,7 @@ import {
   FileTextIcon,
   GemIcon,
   LockIcon,
+  ShieldCheckIcon,
   SlidersHorizontalIcon,
   SmileIcon,
   TrashIcon,
@@ -54,6 +55,7 @@ import {
 } from '@assets/icons';
 
 import useProfileTheme from '@hooks/useProfileTheme';
+import { adPrivacyOptionsRequired, showAdPrivacyOptions } from '@features/ads/adsService';
 import toast from '@utilities/toast';
 import { purchasesEnabled } from '@utilities/purchases';
 import { ApiError } from '@api/client';
@@ -817,6 +819,20 @@ function Profile({ onViewPlans, entry }: ProfileProps) {
     }
   }, [dispatch, t]);
 
+  // Only where the law asks for it (e.g. EEA): the ads consent, editable.
+  const [adPrivacy, setAdPrivacy] = useState(false);
+  useEffect(() => {
+    adPrivacyOptionsRequired()
+      .then(setAdPrivacy)
+      .catch(err => logError(err, 'profile/adPrivacy'));
+  }, []);
+  const openAdPrivacy = () => {
+    showAdPrivacyOptions().catch(err => {
+      logError(err, 'profile/adPrivacyForm');
+      toast.error(t('ads.privacyError'));
+    });
+  };
+
   const closeLegalDoc = useCallback(() => setOpenLegalDoc(null), []);
 
   // ─── Avatar upload ────────────────────────────────────────────────────────────
@@ -1172,6 +1188,19 @@ function Profile({ onViewPlans, entry }: ProfileProps) {
                   <ChevronRightIcon size={16} color={pt.iconSecondary} />
                 </Touchable>
               ))}
+              {adPrivacy && (
+                <Touchable
+                  style={[styles.legalRow, { borderColor: pt.legalRowBorder }]}
+                  onPress={openAdPrivacy}
+                  borderRadius={12}
+                >
+                  <View style={[styles.legalRowIcon, { backgroundColor: pt.legalIconBackground }]}>
+                    <ShieldCheckIcon size={18} color={pt.legalIcon} />
+                  </View>
+                  <Text style={[styles.legalRowLabel, { color: pt.textPrimary }]}>{t('ads.privacyTitle')}</Text>
+                  <ChevronRightIcon size={16} color={pt.iconSecondary} />
+                </Touchable>
+              )}
             </SectionCard>
             </>
             )}

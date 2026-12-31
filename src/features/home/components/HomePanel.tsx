@@ -6,6 +6,7 @@ import { requestUpgrade } from '@utilities/planRestricted';
 import useHomeTheme from '@hooks/useHomeTheme';
 import usePlanAccess from '@hooks/usePlanAccess';
 import { CalendarDaysIcon, PlusCircleIcon, RecycleIcon, ShirtIcon } from '@assets/icons';
+import EarnGemsCard from '@features/ads/components/EarnGemsCard';
 import { UserProfile } from '../api/profileApi';
 import { OnboardingStatus, OnboardingTaskKey } from '../api/onboardingApi';
 import StylistCard from './StylistCard';
@@ -189,6 +190,8 @@ function HomePanel({
           onAutoAssign={onAutoAssign}
           onLocked={lockedAgenda}
         />
+
+        <EarnGemsCard />
 
         {showFirstSteps && onboarding && (
           <FirstStepsCard

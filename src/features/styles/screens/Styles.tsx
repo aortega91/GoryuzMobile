@@ -47,6 +47,7 @@ import {
 import { updateProfile, UpdateProfilePayload } from '@features/profile/api/profileUpdateApi';
 import { updateProfileLocally, loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
+import { adBreak } from '@features/ads/adsService';
 import toast from '@utilities/toast';
 import { AppDispatch, RootState } from '@utilities/store';
 import { addCalendarEvent } from '@features/schedule/api/calendarApi';
@@ -292,6 +293,7 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
     setSheetLoading(true);
     try {
       await addCalendarEvent({ date, outfitId: selectedOutfit.id });
+      adBreak();
     } finally {
       closeSheet();
     }
@@ -473,6 +475,8 @@ function Styles({ initialTab = 'looks', onGoToCloset, initialCreator = null }: S
       })).unwrap();
       setCreator(null);
       handleCreatorSaved();
+      // With an image, dressing the avatar was paid for.
+      adBreak(imageData ? 'combineOutfit' : undefined);
     } catch {
       // addOutfit.rejected already logs to Crashlytics
       toast.error(t('styles.generatorSaveError'));

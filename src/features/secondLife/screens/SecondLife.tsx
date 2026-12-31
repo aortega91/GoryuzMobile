@@ -20,6 +20,7 @@ import useSecondLifeTheme from '@hooks/useSecondLifeTheme';
 import { AppDispatch, RootState } from '@utilities/store';
 import { loadProfile } from '@features/home/profileSlice';
 import { logError } from '@utilities/crashlytics';
+import { adBreak } from '@features/ads/adsService';
 import toast from '@utilities/toast';
 import {
   ShoppingBagIcon,
@@ -282,6 +283,7 @@ function SecondLife() {
       await updateProfile({ impactStats: { ...impactStats, [status]: current + 1 } });
       dispatch(loadProfile());
       toast.success(t('secondLife.toastFinalized'));
+      adBreak();
     } catch (err) {
       replaceItem(item);
       logError(err, 'secondLife/finalizeItem');

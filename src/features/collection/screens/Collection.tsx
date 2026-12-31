@@ -20,6 +20,7 @@ import { loadProfile } from '@features/home/profileSlice';
 import { requestCreateChoice } from '@features/styles/stylesSlice';
 import { addToSecondLife } from '@features/secondLife/api/secondLifeApi';
 import { logError } from '@utilities/crashlytics';
+import { adBreak } from '@features/ads/adsService';
 import toast from '@utilities/toast';
 import FeatureWelcomeModal from '@components/FeatureWelcomeModal';
 import {
@@ -135,6 +136,7 @@ function Collection({
     dispatch(loadProfile());
     refreshJobs();
     toast.success(t('collection.toastAdded'));
+    adBreak('addItem');
   }, [dispatch, refreshJobs, t]);
 
   const handleRetryIngest = useCallback(async (jobId: string) => {
@@ -193,6 +195,7 @@ function Collection({
       try {
         await addToSecondLife({ itemId: item.id, status: statusMap[mode] });
         toast.success(t('collection.toastSecondLife'));
+        adBreak();
       } catch (err) {
         dispatch(loadCollection());
         logError(err, 'collection/moveToSecondLife');

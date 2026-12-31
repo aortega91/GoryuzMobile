@@ -56,6 +56,10 @@ const commonColors = {
   errorSoft: '#FF8A80',  // error red with enough contrast on editorialBlack
 
   // Home quick-access tints (light) and their icon inks
+  gemTint: '#EDE9F7',
+  gemInk: '#5B21B6',
+  gemTintDark: '#2D1B69',
+  gemInkDark: '#C4B5FD',
   tintSand: '#F3E6DA',
   inkSand: '#916E57',
   tintSage: '#E4EDE2',
